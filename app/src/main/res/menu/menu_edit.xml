@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/edit_undo" android:title="@string/edit_undo" />
+    <item android:id="@+id/edit_cut" android:title="@string/edit_cut" />
+    <item android:id="@+id/edit_copy" android:title="@string/edit_copy" />
+    <item android:id="@+id/edit_paste" android:title="@string/edit_paste" />
+    <item android:id="@+id/edit_delete" android:title="@string/edit_delete" />
+    <item android:id="@+id/edit_find" android:title="@string/edit_find" />
+    <item android:id="@+id/edit_find_next" android:title="@string/edit_find_next" />
+    <item android:id="@+id/edit_replace" android:title="@string/edit_replace" />
+    <item android:id="@+id/edit_goto" android:title="@string/edit_goto" />
+    <item android:id="@+id/edit_select_all" android:title="@string/edit_select_all" />
+    <item android:id="@+id/edit_time_date" android:title="@string/edit_time_date" />
+</menu>
