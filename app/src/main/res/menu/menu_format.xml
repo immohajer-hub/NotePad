@@ -5,4 +5,5 @@
         android:checkable="true"
         android:title="@string/fmt_word_wrap" />
     <item android:id="@+id/fmt_font" android:title="@string/fmt_font" />
+    <item android:id="@+id/fmt_color" android:title="@string/color_title" />
 </menu>

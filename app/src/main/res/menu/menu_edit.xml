@@ -7,6 +7,7 @@
     <item android:id="@+id/edit_delete" android:title="@string/edit_delete" />
     <item android:id="@+id/edit_find" android:title="@string/edit_find" />
     <item android:id="@+id/edit_find_next" android:title="@string/edit_find_next" />
+    <item android:id="@+id/edit_find_prev" android:title="@string/edit_find_prev" />
     <item android:id="@+id/edit_replace" android:title="@string/edit_replace" />
     <item android:id="@+id/edit_goto" android:title="@string/edit_goto" />
     <item android:id="@+id/edit_select_all" android:title="@string/edit_select_all" />

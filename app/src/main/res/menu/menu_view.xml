@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/view_zoom_in" android:title="@string/view_zoom_in" />
+    <item android:id="@+id/view_zoom_out" android:title="@string/view_zoom_out" />
+    <item android:id="@+id/view_zoom_reset" android:title="@string/view_zoom_reset" />
     <item
         android:id="@+id/view_status_bar"
         android:checkable="true"
         android:title="@string/view_status_bar" />
     <item
-        android:id="@+id/view_dark_mode"
+        android:id="@+id/view_ruled"
         android:checkable="true"
-        android:title="@string/view_dark_mode" />
+        android:title="@string/ruled_lines" />
 </menu>

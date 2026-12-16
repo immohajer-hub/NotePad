@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/file_list" android:title="@string/file_list" />
     <item android:id="@+id/file_new" android:title="@string/file_new" />
     <item android:id="@+id/file_open" android:title="@string/file_open" />
     <item android:id="@+id/file_recent" android:title="@string/file_recent" />
     <item android:id="@+id/file_save" android:title="@string/file_save" />
     <item android:id="@+id/file_save_as" android:title="@string/file_save_as" />
+    <item android:id="@+id/file_save_all" android:title="@string/file_save_all" />
     <item android:id="@+id/file_encoding" android:title="@string/file_encoding" />
     <item android:id="@+id/file_print" android:title="@string/file_print" />
     <item android:id="@+id/file_share" android:title="@string/file_share" />
+    <item android:id="@+id/file_close_tab" android:title="@string/file_close_tab" />
     <item android:id="@+id/file_exit" android:title="@string/file_exit" />
 </menu>
