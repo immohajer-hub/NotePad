@@ -13,7 +13,12 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.print.PrintManager;
 import android.provider.OpenableColumns;
+import android.text.TextUtils;
+import android.view.ScaleGestureDetector;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -36,6 +41,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
@@ -46,6 +52,8 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
 import java.util.Date;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -100,6 +108,14 @@ public class MainActivity extends Activity {
 
     private Runnable afterSave = null;
 
+    private boolean darkMode = false;
+    private float fontSizeF = 14f;
+    private ScaleGestureDetector scaleDetector;
+    private WebView printWebView;
+    private final int[] barViewIds = {R.id.m_file, R.id.m_edit, R.id.m_format, R.id.m_view, R.id.m_help};
+    private static final String[] ENC_NAMES = {"ANSI", "UTF-8", "UTF-8 with BOM",
+            "Unicode (UTF-16 LE)", "Unicode big endian (UTF-16 BE)"};
+
     // ------------------------------------------------------------------
     // Language handling: apply the language chosen in Help > Language
     // ------------------------------------------------------------------
@@ -130,6 +146,8 @@ public class MainActivity extends Activity {
         fontFamily = prefs.getInt("fontFamily", 0);
         fontStyle = prefs.getInt("fontStyle", 0);
         fontSize = prefs.getInt("fontSize", 14);
+        fontSizeF = fontSize;
+        darkMode = prefs.getBoolean("dark", false);
 
         editor = findViewById(R.id.editor);
         titleView = findViewById(R.id.title_view);
@@ -170,13 +188,34 @@ public class MainActivity extends Activity {
             findViewById(barIds[i]).setOnClickListener(v -> showMenu(v, res));
         }
 
+        applyTheme();
         applyFont();
         applyWrap();
         updateTitle();
         updateStatus();
 
+        // pinch with two fingers to change the text size
+        scaleDetector = new ScaleGestureDetector(this, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            @Override
+            public boolean onScale(ScaleGestureDetector d) {
+                fontSizeF = Math.max(8f, Math.min(72f, fontSizeF * d.getScaleFactor()));
+                editor.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeF);
+                return true;
+            }
+
+            @Override
+            public void onScaleEnd(ScaleGestureDetector d) {
+                fontSize = Math.round(fontSizeF);
+                prefs.edit().putInt("fontSize", fontSize).apply();
+            }
+        });
+        editor.setOnTouchListener((v, ev) -> {
+            scaleDetector.onTouchEvent(ev);
+            return scaleDetector.isInProgress();
+        });
+
         if (savedInstanceState == null) {
-            handleIntent(getIntent());
+            if (!handleIntent(getIntent())) loadDraft();
         }
     }
 
@@ -219,21 +258,31 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        // keep a private copy of unsaved text so it is not lost if the system closes the app
+        if (modified) saveDraft();
+    }
+
+    @Override
     public void onBackPressed() {
         doExit();
     }
 
-    private void handleIntent(Intent intent) {
-        if (intent == null) return;
+    private boolean handleIntent(Intent intent) {
+        boolean handled = false;
+        if (intent == null) return false;
         String action = intent.getAction();
         if (Intent.ACTION_VIEW.equals(action) || Intent.ACTION_EDIT.equals(action)) {
             final Uri u = intent.getData();
             if (u != null) {
+                handled = true;
                 confirmDiscard(() -> loadUri(u));
             }
         } else if (Intent.ACTION_SEND.equals(action)) {
             final String text = intent.getStringExtra(Intent.EXTRA_TEXT);
             if (text != null) {
+                handled = true;
                 confirmDiscard(() -> {
                     crlf = false;
                     charset = StandardCharsets.UTF_8;
@@ -244,6 +293,7 @@ public class MainActivity extends Activity {
                 });
             }
         }
+        return handled;
     }
 
     // ------------------------------------------------------------------
@@ -322,6 +372,8 @@ public class MainActivity extends Activity {
 
         MenuItem wrap = m.findItem(R.id.fmt_word_wrap);
         if (wrap != null) wrap.setChecked(wordWrap);
+        MenuItem dark = m.findItem(R.id.view_dark_mode);
+        if (dark != null) dark.setChecked(darkMode);
         MenuItem sb = m.findItem(R.id.view_status_bar);
         if (sb != null) {
             sb.setChecked(statusBarOn && !wordWrap);
@@ -335,6 +387,10 @@ public class MainActivity extends Activity {
         else if (id == R.id.file_save) doSave(null);
         else if (id == R.id.file_save_as) saveAs(null);
         else if (id == R.id.file_exit) doExit();
+        else if (id == R.id.file_recent) showRecent();
+        else if (id == R.id.file_encoding) showEncoding();
+        else if (id == R.id.file_print) doPrint();
+        else if (id == R.id.file_share) doShare();
         else if (id == R.id.edit_undo) doUndo();
         else if (id == R.id.edit_cut) doCut();
         else if (id == R.id.edit_copy) doCopy();
@@ -357,6 +413,10 @@ public class MainActivity extends Activity {
             statusBarOn = !statusBarOn;
             prefs.edit().putBoolean("status", statusBarOn).apply();
             applyWrap();
+        } else if (id == R.id.view_dark_mode) {
+            darkMode = !darkMode;
+            prefs.edit().putBoolean("dark", darkMode).apply();
+            applyTheme();
         } else if (id == R.id.help_language) showLanguage();
         else if (id == R.id.help_about) showAbout();
     }
@@ -430,7 +490,11 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setMessage(getString(R.string.save_changes_msg, displayName()))
                 .setPositiveButton(R.string.file_save, (d, w) -> doSave(next))
-                .setNegativeButton(R.string.dont_save, (d, w) -> next.run())
+                .setNegativeButton(R.string.dont_save, (d, w) -> {
+                    modified = false;
+                    clearDraft();
+                    next.run();
+                })
                 .setNeutralButton(R.string.cancel, null)
                 .show();
     }
@@ -442,6 +506,7 @@ public class MainActivity extends Activity {
         ignoreChange = false;
         undoStack.clear();
         lastPush = 0;
+        clearDraft();
         currentUri = uri;
         currentName = name;
         modified = false;
@@ -480,8 +545,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (writeTo(currentUri)) {
-            modified = false;
-            updateTitle();
+            markSaved();
             if (after != null) after.run();
         } else {
             Toast.makeText(this, R.string.error_save, Toast.LENGTH_LONG).show();
@@ -519,8 +583,8 @@ public class MainActivity extends Activity {
                 if (writeTo(u)) {
                     currentUri = u;
                     currentName = queryName(u);
-                    modified = false;
-                    updateTitle();
+                    markSaved();
+                    addRecent(u, currentName);
                     if (after != null) after.run();
                 } else {
                     Toast.makeText(this, R.string.error_save, Toast.LENGTH_LONG).show();
@@ -625,9 +689,12 @@ public class MainActivity extends Activity {
             crlf = hasCrlf;
             charset = cs;
             bom = hasBom;
-            setDocument(s, u, queryName(u));
+            String nm = queryName(u);
+            setDocument(s, u, nm);
+            addRecent(u, nm);
         } catch (Exception e) {
             Toast.makeText(this, R.string.error_open, Toast.LENGTH_LONG).show();
+            removeRecent(u);
         }
     }
 
@@ -986,7 +1053,7 @@ public class MainActivity extends Activity {
         int sel = 0;
         for (int i = 0; i < SIZES.length; i++) {
             sizeNames[i] = String.valueOf(SIZES[i]);
-            if (SIZES[i] == fontSize) sel = i;
+            if (Math.abs(SIZES[i] - fontSize) < Math.abs(SIZES[sel] - fontSize)) sel = i;
         }
         siz.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, sizeNames));
         siz.setSelection(sel);
@@ -999,6 +1066,7 @@ public class MainActivity extends Activity {
                     fontFamily = fam.getSelectedItemPosition();
                     fontStyle = sty.getSelectedItemPosition();
                     fontSize = SIZES[siz.getSelectedItemPosition()];
+                    fontSizeF = fontSize;
                     prefs.edit()
                             .putInt("fontFamily", fontFamily)
                             .putInt("fontStyle", fontStyle)
@@ -1021,6 +1089,247 @@ public class MainActivity extends Activity {
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
+    }
+
+    // ------------------------------------------------------------------
+    // Extras: dark mode, recent files, encoding, print, share, drafts
+    // ------------------------------------------------------------------
+    private void applyTheme() {
+        int bg = darkMode ? 0xFF1E1E1E : 0xFFFFFFFF;
+        int fg = darkMode ? 0xFFE6E6E6 : 0xFF000000;
+        int bar = darkMode ? 0xFF2D2D2D : 0xFFF0F0F0;
+        int title = darkMode ? 0xFF252526 : 0xFFDDE6F3;
+        int line = darkMode ? 0xFF444444 : 0xFFC8C8C8;
+        findViewById(R.id.root_view).setBackgroundColor(bg);
+        titleView.setBackgroundColor(title);
+        titleView.setTextColor(fg);
+        findViewById(R.id.menu_bar).setBackgroundColor(bar);
+        for (int id : barViewIds) {
+            ((TextView) findViewById(id)).setTextColor(fg);
+        }
+        findViewById(R.id.divider).setBackgroundColor(line);
+        editor.setBackgroundColor(bg);
+        editor.setTextColor(fg);
+        editor.setHighlightColor(darkMode ? 0x663399FF : 0x6633B5E5);
+        statusView.setBackgroundColor(bar);
+        statusView.setTextColor(darkMode ? 0xFFCCCCCC : 0xFF333333);
+        getWindow().setStatusBarColor(title);
+        View decor = getWindow().getDecorView();
+        int flags = decor.getSystemUiVisibility();
+        if (darkMode) flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        else flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        decor.setSystemUiVisibility(flags);
+    }
+
+    private void markSaved() {
+        modified = false;
+        updateTitle();
+        clearDraft();
+    }
+
+    // ---- recent files ----
+    private List<String[]> loadRecent() {
+        List<String[]> list = new ArrayList<>();
+        String s = prefs.getString("recent", "");
+        if (s != null) {
+            for (String line : s.split("\n")) {
+                if (line.isEmpty()) continue;
+                String[] p = line.split("\t", 2);
+                if (p.length == 2) list.add(p);
+            }
+        }
+        return list;
+    }
+
+    private void storeRecent(List<String[]> list) {
+        StringBuilder sb = new StringBuilder();
+        for (String[] e : list) {
+            sb.append(e[0]).append('\t').append(e[1]).append('\n');
+        }
+        prefs.edit().putString("recent", sb.toString()).apply();
+    }
+
+    private void addRecent(Uri u, String name) {
+        List<String[]> list = loadRecent();
+        for (int i = list.size() - 1; i >= 0; i--) {
+            if (list.get(i)[0].equals(u.toString())) list.remove(i);
+        }
+        String clean = (name == null ? "" : name).replace('\t', ' ').replace('\n', ' ');
+        list.add(0, new String[]{u.toString(), clean});
+        while (list.size() > 10) list.remove(list.size() - 1);
+        storeRecent(list);
+    }
+
+    private void removeRecent(Uri u) {
+        List<String[]> list = loadRecent();
+        for (int i = list.size() - 1; i >= 0; i--) {
+            if (list.get(i)[0].equals(u.toString())) list.remove(i);
+        }
+        storeRecent(list);
+    }
+
+    private void showRecent() {
+        final List<String[]> list = loadRecent();
+        if (list.isEmpty()) {
+            new AlertDialog.Builder(this)
+                    .setMessage(R.string.no_recent)
+                    .setPositiveButton(R.string.ok, null)
+                    .show();
+            return;
+        }
+        String[] names = new String[list.size()];
+        for (int i = 0; i < names.length; i++) names[i] = list.get(i)[1];
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.file_recent)
+                .setItems(names, (d, which) -> {
+                    final Uri u = Uri.parse(list.get(which)[0]);
+                    confirmDiscard(() -> loadUri(u));
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    // ---- encoding used when saving ----
+    private int encodingIndex() {
+        if (charset == StandardCharsets.UTF_16LE) return 3;
+        if (charset == StandardCharsets.UTF_16BE) return 4;
+        if (charset == StandardCharsets.UTF_8) return bom ? 2 : 1;
+        return 0;
+    }
+
+    private void showEncoding() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.encoding_title)
+                .setSingleChoiceItems(ENC_NAMES, encodingIndex(), (d, which) -> {
+                    applyEncoding(which);
+                    d.dismiss();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void applyEncoding(int idx) {
+        if (idx == encodingIndex()) return;
+        switch (idx) {
+            case 0:
+                charset = Charset.forName(fallbackCharsetName());
+                bom = false;
+                break;
+            case 1:
+                charset = StandardCharsets.UTF_8;
+                bom = false;
+                break;
+            case 2:
+                charset = StandardCharsets.UTF_8;
+                bom = true;
+                break;
+            case 3:
+                charset = StandardCharsets.UTF_16LE;
+                bom = true;
+                break;
+            default:
+                charset = StandardCharsets.UTF_16BE;
+                bom = true;
+                break;
+        }
+        modified = true;
+        updateTitle();
+    }
+
+    // ---- print and share ----
+    private void doPrint() {
+        final String name = displayName();
+        String html = "<html><head><meta charset=\"utf-8\"></head><body>"
+                + "<pre dir=\"auto\" style=\"white-space:pre-wrap;word-wrap:break-word;"
+                + "font-family:monospace;font-size:12pt\">"
+                + TextUtils.htmlEncode(editor.getText().toString())
+                + "</pre></body></html>";
+        printWebView = new WebView(this);
+        printWebView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                if (pm != null) {
+                    pm.print(name, view.createPrintDocumentAdapter(name), null);
+                }
+            }
+        });
+        printWebView.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
+    }
+
+    private void doShare() {
+        String t = editor.getText().toString();
+        if (t.length() > 200000) {
+            Toast.makeText(this, R.string.file_too_large, Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent i = new Intent(Intent.ACTION_SEND);
+        i.setType("text/plain");
+        i.putExtra(Intent.EXTRA_TEXT, t);
+        i.putExtra(Intent.EXTRA_SUBJECT, displayName());
+        startActivity(Intent.createChooser(i, getString(R.string.file_share)));
+    }
+
+    // ---- unsaved-text draft (survives the system closing the app) ----
+    private byte[] readAll(InputStream in) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) != -1) {
+            b.write(buf, 0, n);
+        }
+        return b.toByteArray();
+    }
+
+    private void saveDraft() {
+        try (OutputStream o = openFileOutput("draft.txt", MODE_PRIVATE)) {
+            o.write(editor.getText().toString().getBytes(StandardCharsets.UTF_8));
+            prefs.edit()
+                    .putString("draft_uri", currentUri == null ? "" : currentUri.toString())
+                    .putString("draft_name", currentName == null ? "" : currentName)
+                    .putBoolean("draft_crlf", crlf)
+                    .putString("draft_cs", charset.name())
+                    .putBoolean("draft_bom", bom)
+                    .apply();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void clearDraft() {
+        deleteFile("draft.txt");
+        prefs.edit()
+                .remove("draft_uri")
+                .remove("draft_name")
+                .remove("draft_crlf")
+                .remove("draft_cs")
+                .remove("draft_bom")
+                .apply();
+    }
+
+    private boolean loadDraft() {
+        try (InputStream in = openFileInput("draft.txt")) {
+            String text = new String(readAll(in), StandardCharsets.UTF_8);
+            String u = prefs.getString("draft_uri", "");
+            String name = prefs.getString("draft_name", "");
+            boolean cr = prefs.getBoolean("draft_crlf", false);
+            boolean hasBom = prefs.getBoolean("draft_bom", false);
+            Charset cs;
+            try {
+                cs = Charset.forName(prefs.getString("draft_cs", "UTF-8"));
+            } catch (Exception e) {
+                cs = StandardCharsets.UTF_8;
+            }
+            crlf = cr;
+            charset = cs;
+            bom = hasBom;
+            setDocument(text, u.isEmpty() ? null : Uri.parse(u), name.isEmpty() ? null : name);
+            modified = true;
+            updateTitle();
+            Toast.makeText(this, R.string.draft_restored, Toast.LENGTH_SHORT).show();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private void showAbout() {

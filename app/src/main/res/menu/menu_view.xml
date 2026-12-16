@@ -4,4 +4,8 @@
         android:id="@+id/view_status_bar"
         android:checkable="true"
         android:title="@string/view_status_bar" />
+    <item
+        android:id="@+id/view_dark_mode"
+        android:checkable="true"
+        android:title="@string/view_dark_mode" />
 </menu>
