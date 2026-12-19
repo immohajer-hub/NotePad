@@ -54,8 +54,8 @@
     <string name="ok">OK</string>
     <string name="language_title">Sprache</string>
     <string name="system_default">Systemstandard</string>
-    <string name="about_text">Editor für Android\nVersion 1.2\n\nEin einfacher Texteditor, der wie der klassische Windows-Editor funktioniert.</string>
-    <string name="about_developer">Entwickler: MeMohajer\nE-Mail: immohajer@gmail.com\nTelegram: @lajuj</string>
+    <string name="about_text">Editor für Android\nVersion 1.3\n\nEin einfacher Texteditor, der wie der klassische Windows-Editor funktioniert.</string>
+    <string name="about_developer">Entwickler: MeMohajer\nE-Mail: immohajer@gmail.com</string>
     <string name="contact_dev">Entwickler kontaktieren</string>
     <string name="file_recent">Zuletzt verwendet…</string>
     <string name="file_encoding">Codierung…</string>
@@ -66,7 +66,7 @@
     <string name="no_recent">Keine zuletzt verwendeten Dateien</string>
     <string name="draft_restored">Nicht gespeicherter Text wurde wiederhergestellt</string>
     <string name="file_save_all">Alle speichern</string>
-    <string name="file_close_tab">Datei schließen</string>
+    <string name="file_close_tab">Datei in den Papierkorb</string>
     <string name="edit_find_prev">Vorheriges suchen</string>
     <string name="view_zoom_in">Vergrößern</string>
     <string name="view_zoom_out">Verkleinern</string>
@@ -98,7 +98,7 @@
     <string name="sort_color">Farbe</string>
     <string name="home_empty">Noch keine Dateien.\nTippen Sie auf Neu, um zu schreiben, oder auf Öffnen, um eine Datei vom Telefon hinzuzufügen.</string>
     <string name="search_list_hint">Dateien durchsuchen</string>
-    <string name="list_remove">Aus Liste entfernen</string>
+    <string name="list_remove">In den Papierkorb</string>
     <string name="list_remove_msg">„%1$s“ aus der Liste entfernen? Die Datei selbst bleibt auf Ihrem Telefon.</string>
     <string name="card_not_saved">Noch nicht in einer Datei gespeichert</string>
     <string name="theme_color">Designfarbe</string>
@@ -115,4 +115,20 @@
     <string name="col_7">Dunkel</string>
     <string name="col_8">Grau</string>
     <string name="col_9">Weiß</string>
+    <string name="title_hint">Titel</string>
+    <string name="file_trash">Papierkorb</string>
+    <string name="trash_empty_msg">Der Papierkorb ist leer</string>
+    <string name="trash_restore">Wiederherstellen</string>
+    <string name="trash_delete">Endgültig löschen</string>
+    <string name="trash_empty_all">Papierkorb leeren</string>
+    <string name="trash_confirm_empty">Alles im Papierkorb endgültig löschen?</string>
+    <string name="moved_to_trash">In den Papierkorb verschoben</string>
+    <string name="file_backup">Sichern &amp; wiederherstellen…</string>
+    <string name="backup_email">Sicherung per E-Mail senden</string>
+    <string name="backup_save">Sicherung in Datei speichern</string>
+    <string name="backup_restore">Aus Sicherungsdatei wiederherstellen</string>
+    <string name="backup_bad">Dies ist keine gültige Sicherungsdatei</string>
+    <string name="backup_empty">Nichts zu sichern</string>
+    <string name="backup_mail_body">Editor-Sicherung. Bewahren Sie die Anlage auf und stellen Sie sie später über „Sichern &amp; wiederherstellen“ wieder her.</string>
+    <string name="restored_count">%1$d Dateien wiederhergestellt</string>
 </resources>

@@ -54,8 +54,8 @@
     <string name="ok">Tamam</string>
     <string name="language_title">Dil</string>
     <string name="system_default">Sistem varsayılanı</string>
-    <string name="about_text">Android için Not Defteri\nSürüm 1.2\n\nKlasik Windows Not Defteri gibi çalışan basit bir metin düzenleyici.</string>
-    <string name="about_developer">Geliştirici: MeMohajer\nE-posta: immohajer@gmail.com\nTelegram: @lajuj</string>
+    <string name="about_text">Android için Not Defteri\nSürüm 1.3\n\nKlasik Windows Not Defteri gibi çalışan basit bir metin düzenleyici.</string>
+    <string name="about_developer">Geliştirici: MeMohajer\nE-posta: immohajer@gmail.com</string>
     <string name="contact_dev">Geliştiriciyle iletişim</string>
     <string name="file_recent">Son Dosyalar…</string>
     <string name="file_encoding">Kodlama…</string>
@@ -66,7 +66,7 @@
     <string name="no_recent">Son dosya yok</string>
     <string name="draft_restored">Kaydedilmemiş metin geri yüklendi</string>
     <string name="file_save_all">Tümünü kaydet</string>
-    <string name="file_close_tab">Dosyayı kapat</string>
+    <string name="file_close_tab">Dosyayı çöp kutusuna taşı</string>
     <string name="edit_find_prev">Öncekini bul</string>
     <string name="view_zoom_in">Yakınlaştır</string>
     <string name="view_zoom_out">Uzaklaştır</string>
@@ -98,7 +98,7 @@
     <string name="sort_color">Renk</string>
     <string name="home_empty">Henüz dosya yok.\nYazmaya başlamak için Yeni\'ye, telefonunuzdan dosya eklemek için Aç\'a dokunun.</string>
     <string name="search_list_hint">Dosyalarda ara</string>
-    <string name="list_remove">Listeden kaldır</string>
+    <string name="list_remove">Çöp kutusuna taşı</string>
     <string name="list_remove_msg">“%1$s” listeden kaldırılsın mı? Dosyanın kendisi telefonunuzda kalır.</string>
     <string name="card_not_saved">Henüz dosyaya kaydedilmedi</string>
     <string name="theme_color">Tema rengi</string>
@@ -115,4 +115,20 @@
     <string name="col_7">Koyu</string>
     <string name="col_8">Gri</string>
     <string name="col_9">Beyaz</string>
+    <string name="title_hint">Başlık</string>
+    <string name="file_trash">Çöp kutusu</string>
+    <string name="trash_empty_msg">Çöp kutusu boş</string>
+    <string name="trash_restore">Geri yükle</string>
+    <string name="trash_delete">Kalıcı olarak sil</string>
+    <string name="trash_empty_all">Çöpü boşalt</string>
+    <string name="trash_confirm_empty">Çöp kutusundaki her şey kalıcı olarak silinsin mi?</string>
+    <string name="moved_to_trash">Çöp kutusuna taşındı</string>
+    <string name="file_backup">Yedekle ve geri yükle…</string>
+    <string name="backup_email">Yedeği e-postayla gönder</string>
+    <string name="backup_save">Yedeği dosyaya kaydet</string>
+    <string name="backup_restore">Yedek dosyasından geri yükle</string>
+    <string name="backup_bad">Bu geçerli bir yedek dosyası değil</string>
+    <string name="backup_empty">Yedeklenecek bir şey yok</string>
+    <string name="backup_mail_body">Not Defteri yedeği. Ekli dosyayı saklayın ve daha sonra «Yedekle ve geri yükle» bölümünden geri yükleyin.</string>
+    <string name="restored_count">%1$d dosya geri yüklendi</string>
 </resources>

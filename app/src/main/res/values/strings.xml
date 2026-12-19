@@ -54,8 +54,8 @@
     <string name="ok">OK</string>
     <string name="language_title">Language</string>
     <string name="system_default">System default</string>
-    <string name="about_text">Notepad for Android\nVersion 1.2\n\nA simple text editor that works like classic Windows Notepad.</string>
-    <string name="about_developer">Developer: MeMohajer\nEmail: immohajer@gmail.com\nTelegram: @lajuj</string>
+    <string name="about_text">Notepad for Android\nVersion 1.3\n\nA simple text editor that works like classic Windows Notepad.</string>
+    <string name="about_developer">Developer: MeMohajer\nEmail: immohajer@gmail.com</string>
     <string name="contact_dev">Contact developer</string>
     <string name="file_recent">Recent Files…</string>
     <string name="file_encoding">Encoding…</string>
@@ -66,7 +66,7 @@
     <string name="no_recent">No recent files</string>
     <string name="draft_restored">Unsaved text was restored</string>
     <string name="file_save_all">Save all</string>
-    <string name="file_close_tab">Close file</string>
+    <string name="file_close_tab">Move file to trash</string>
     <string name="edit_find_prev">Find previous</string>
     <string name="view_zoom_in">Zoom in</string>
     <string name="view_zoom_out">Zoom out</string>
@@ -98,7 +98,7 @@
     <string name="sort_color">Color</string>
     <string name="home_empty">No files yet.\nTap New to start writing, or Open to add a file from your phone.</string>
     <string name="search_list_hint">Search files</string>
-    <string name="list_remove">Remove from list</string>
+    <string name="list_remove">Move to trash</string>
     <string name="list_remove_msg">Remove “%1$s” from the list? The file itself stays on your phone.</string>
     <string name="card_not_saved">Not saved to a file yet</string>
     <string name="theme_color">Theme color</string>
@@ -115,4 +115,20 @@
     <string name="col_7">Dark</string>
     <string name="col_8">Grey</string>
     <string name="col_9">White</string>
+    <string name="title_hint">Title</string>
+    <string name="file_trash">Trash</string>
+    <string name="trash_empty_msg">The trash is empty</string>
+    <string name="trash_restore">Restore</string>
+    <string name="trash_delete">Delete forever</string>
+    <string name="trash_empty_all">Empty trash</string>
+    <string name="trash_confirm_empty">Delete everything in the trash forever?</string>
+    <string name="moved_to_trash">Moved to trash</string>
+    <string name="file_backup">Backup &amp; restore…</string>
+    <string name="backup_email">Send backup by email</string>
+    <string name="backup_save">Save backup to a file</string>
+    <string name="backup_restore">Restore from a backup file</string>
+    <string name="backup_bad">This is not a valid backup file</string>
+    <string name="backup_empty">Nothing to back up</string>
+    <string name="backup_mail_body">Notepad backup. Keep the attached file and restore it later from Backup &amp; restore.</string>
+    <string name="restored_count">%1$d files restored</string>
 </resources>

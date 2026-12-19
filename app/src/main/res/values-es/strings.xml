@@ -54,8 +54,8 @@
     <string name="ok">Aceptar</string>
     <string name="language_title">Idioma</string>
     <string name="system_default">Predeterminado del sistema</string>
-    <string name="about_text">Bloc de notas para Android\nVersión 1.2\n\nUn editor de texto sencillo que funciona como el Bloc de notas clásico de Windows.</string>
-    <string name="about_developer">Desarrollador: MeMohajer\nCorreo: immohajer@gmail.com\nTelegram: @lajuj</string>
+    <string name="about_text">Bloc de notas para Android\nVersión 1.3\n\nUn editor de texto sencillo que funciona como el Bloc de notas clásico de Windows.</string>
+    <string name="about_developer">Desarrollador: MeMohajer\nCorreo: immohajer@gmail.com</string>
     <string name="contact_dev">Contactar al desarrollador</string>
     <string name="file_recent">Archivos recientes…</string>
     <string name="file_encoding">Codificación…</string>
@@ -66,7 +66,7 @@
     <string name="no_recent">No hay archivos recientes</string>
     <string name="draft_restored">Se restauró el texto sin guardar</string>
     <string name="file_save_all">Guardar todo</string>
-    <string name="file_close_tab">Cerrar archivo</string>
+    <string name="file_close_tab">Mover archivo a la papelera</string>
     <string name="edit_find_prev">Buscar anterior</string>
     <string name="view_zoom_in">Acercar</string>
     <string name="view_zoom_out">Alejar</string>
@@ -98,7 +98,7 @@
     <string name="sort_color">Color</string>
     <string name="home_empty">Aún no hay archivos.\nToque Nuevo para escribir o Abrir para añadir un archivo del teléfono.</string>
     <string name="search_list_hint">Buscar archivos</string>
-    <string name="list_remove">Quitar de la lista</string>
+    <string name="list_remove">Mover a la papelera</string>
     <string name="list_remove_msg">¿Quitar “%1$s” de la lista? El archivo permanece en su teléfono.</string>
     <string name="card_not_saved">Aún no guardado en un archivo</string>
     <string name="theme_color">Color del tema</string>
@@ -115,4 +115,20 @@
     <string name="col_7">Oscuro</string>
     <string name="col_8">Gris</string>
     <string name="col_9">Blanco</string>
+    <string name="title_hint">Título</string>
+    <string name="file_trash">Papelera</string>
+    <string name="trash_empty_msg">La papelera está vacía</string>
+    <string name="trash_restore">Restaurar</string>
+    <string name="trash_delete">Eliminar para siempre</string>
+    <string name="trash_empty_all">Vaciar papelera</string>
+    <string name="trash_confirm_empty">¿Eliminar para siempre todo lo de la papelera?</string>
+    <string name="moved_to_trash">Movido a la papelera</string>
+    <string name="file_backup">Copia de seguridad y restauración…</string>
+    <string name="backup_email">Enviar copia por correo</string>
+    <string name="backup_save">Guardar copia en un archivo</string>
+    <string name="backup_restore">Restaurar desde un archivo de copia</string>
+    <string name="backup_bad">Este no es un archivo de copia válido</string>
+    <string name="backup_empty">Nada que respaldar</string>
+    <string name="backup_mail_body">Copia de Bloc de notas. Conserve el archivo adjunto y restáurelo después desde «Copia de seguridad y restauración».</string>
+    <string name="restored_count">%1$d archivo(s) restaurado(s)</string>
 </resources>

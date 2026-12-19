@@ -26,6 +26,8 @@ import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.ScaleGestureDetector;
@@ -47,6 +49,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -61,8 +65,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /**
  * Notepad for Android 1.2: a home page with colored file cards (sort + search),
@@ -75,10 +83,21 @@ public class MainActivity extends Activity {
 
     private static final int REQ_OPEN = 1;
     private static final int REQ_SAVE_AS = 2;
+    private static final int REQ_BACKUP_SAVE = 3;
+    private static final int REQ_RESTORE = 4;
     private static final long MAX_FILE_BYTES = 8L * 1024 * 1024;
 
-    private static final String[] FAMILIES = {"monospace", "sans-serif", "serif"};
-    private static final String[] FAMILY_NAMES = {"Monospace", "Sans Serif", "Serif"};
+    // names starting with "asset:" are font files inside the app (assets/fonts)
+    private static final String[] FAMILIES = {"monospace", "sans-serif", "serif",
+            "sans-serif-light", "sans-serif-medium", "sans-serif-condensed", "serif-monospace",
+            "casual", "cursive",
+            "asset:Vazirmatn.ttf", "asset:Sahel.ttf", "asset:Shabnam.ttf", "asset:Samim.ttf"};
+    private static final String[] FAMILY_NAMES = {"Monospace", "Sans Serif", "Serif",
+            "Sans Light", "Sans Medium", "Condensed", "Serif Monospace",
+            "Casual", "Cursive",
+            "Vazirmatn (\u0648\u0632\u06CC\u0631)", "Sahel (\u0633\u0627\u062D\u0644)",
+            "Shabnam (\u0634\u0628\u0646\u0645)", "Samim (\u0635\u0645\u06CC\u0645)"};
+    private final HashMap<String, Typeface> fontCache = new HashMap<>();
     private static final int[] STYLES = {Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC};
     private static final int[] SIZES = {8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36, 48, 72};
 
@@ -89,7 +108,7 @@ public class MainActivity extends Activity {
     private static final String[] EOL_NAMES = {"Unix (LF)", "Windows (CRLF)", "Macintosh (CR)"};
 
     private static final String[] LANG_CODES = {"", "en", "fa", "ar", "tr", "de", "fr", "es", "ru"};
-    private static final String[] LANG_NAMES = {null, "English", "فارسی", "العربية", "Türkçe",
+    private static final String[] LANG_NAMES = {null, "English", "Persian", "Arabic", "Türkçe",
             "Deutsch", "Français", "Español", "Русский"};
 
     /** One open tab. */
@@ -107,9 +126,13 @@ public class MainActivity extends Activity {
         long lastPush = 0;
         int color = 0;
         long modTime = 0;
+        String title = "";
+        long delTime = 0;
     }
 
     private final List<Doc> docs = new ArrayList<>();
+    private final List<Doc> trash = new ArrayList<>();
+    private boolean ignoreTitle = false;
     private int cur = 0;
     private Doc pendingDoc = null;
     private Runnable afterSave = null;
@@ -129,6 +152,8 @@ public class MainActivity extends Activity {
     private EditText listSearch;
     private TextView emptyText;
     private TextView titleView;
+    private EditText titleEdit;
+    private TextView modDot;
     private TextView badgeView;
     private TextView btnHome;
     private TextView btnColor;
@@ -251,6 +276,8 @@ public class MainActivity extends Activity {
         listSearch = findViewById(R.id.list_search);
         emptyText = findViewById(R.id.empty_text);
         titleView = findViewById(R.id.title);
+        titleEdit = findViewById(R.id.title_edit);
+        modDot = findViewById(R.id.mod_dot);
         badgeView = findViewById(R.id.badge);
         btnHome = findViewById(R.id.btn_home);
         btnColor = findViewById(R.id.btn_color);
@@ -355,6 +382,27 @@ public class MainActivity extends Activity {
         btnHome.setOnClickListener(view -> showHome());
         btnColor.setOnClickListener(view -> {
             if (editing()) showColorPicker(doc());
+        });
+        titleEdit.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (ignoreTitle || !editing()) return;
+                Doc d = doc();
+                d.title = s.toString();
+                d.modTime = System.currentTimeMillis();
+            }
+        });
+        titleEdit.setOnEditorActionListener((tv, action, ev) -> {
+            editor.requestFocus();
+            return true;
         });
         listSearch.addTextChangedListener(new TextWatcher() {
             @Override
@@ -558,6 +606,7 @@ public class MainActivity extends Activity {
     }
 
     private String displayName(Doc d) {
+        if (d.title != null && !d.title.trim().isEmpty()) return d.title.trim();
         return d.name != null ? d.name : getString(R.string.untitled);
     }
 
@@ -572,6 +621,10 @@ public class MainActivity extends Activity {
     private void loadCurrent() {
         if (docs.isEmpty() || cur < 0 || cur >= docs.size()) return;
         Doc d = doc();
+        ignoreTitle = true;
+        titleEdit.setText(d.title);
+        titleEdit.setHint(d.name != null ? d.name : getString(R.string.title_hint));
+        ignoreTitle = false;
         ignoreChange = true;
         editor.setText(d.text);
         int len = editor.getText().length();
@@ -598,7 +651,7 @@ public class MainActivity extends Activity {
         if (editing()) {
             stashCurrent();
             Doc d = docs.get(cur);
-            if (d.uri == null && !d.modified && d.text.isEmpty()) {
+            if (d.uri == null && !d.modified && d.text.isEmpty() && d.title.trim().isEmpty()) {
                 docs.remove(cur); // an empty new file that was never used
             }
         }
@@ -619,7 +672,8 @@ public class MainActivity extends Activity {
 
     private void newTab() {
         addDoc(new Doc());
-        editor.requestFocus();
+        titleEdit.requestFocus();
+        showKeyboard(titleEdit);
     }
 
     private void closeTab(int idx) {
@@ -628,22 +682,18 @@ public class MainActivity extends Activity {
     }
 
     private void removeFromList(final Doc d) {
-        if (d.modified) {
-            confirmSave(d, () -> doRemove(d));
-            return;
-        }
-        new AlertDialog.Builder(this)
-                .setMessage(getString(R.string.list_remove_msg, displayName(d)))
-                .setPositiveButton(R.string.ok, (dlg, w) -> doRemove(d))
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        doRemove(d);
     }
 
     private void doRemove(Doc d) {
         int idx = docs.indexOf(d);
         if (idx < 0) return;
         boolean wasCurrent = mode == MODE_EDITOR && idx == cur;
+        if (wasCurrent) stashCurrent();
+        d.delTime = System.currentTimeMillis();
+        trash.add(d);
         docs.remove(idx);
+        Toast.makeText(this, R.string.moved_to_trash, Toast.LENGTH_SHORT).show();
         if (wasCurrent) {
             mode = MODE_HOME;
             closeFind();
@@ -679,6 +729,8 @@ public class MainActivity extends Activity {
         btnHome.setVisibility(ed ? View.VISIBLE : View.GONE);
         btnColor.setVisibility(ed ? View.VISIBLE : View.GONE);
         badgeView.setVisibility(ed ? View.GONE : View.VISIBLE);
+        titleView.setVisibility(ed ? View.GONE : View.VISIBLE);
+        titleEdit.setVisibility(ed ? View.VISIBLE : View.GONE);
         refreshUi();
         buildBottomBar();
     }
@@ -688,7 +740,7 @@ public class MainActivity extends Activity {
         if (titleView == null) return;
         if (editing()) {
             Doc d = doc();
-            titleView.setText((d.modified ? "● " : "") + displayName(d));
+            modDot.setVisibility(d.modified ? View.VISIBLE : View.GONE);
             GradientDrawable g = new GradientDrawable();
             g.setShape(GradientDrawable.OVAL);
             g.setColor(NOTE_COLORS[Math.max(0, Math.min(d.color, NOTE_COLORS.length - 1))]);
@@ -696,6 +748,7 @@ public class MainActivity extends Activity {
             btnColor.setBackground(g);
         } else {
             titleView.setText(R.string.app_name);
+            modDot.setVisibility(View.GONE);
         }
         if (mode == MODE_HOME) refreshList();
     }
@@ -842,16 +895,77 @@ public class MainActivity extends Activity {
         body.addView(meta);
 
         card.addView(body, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        card.setOnClickListener(view -> showEditor(docs.indexOf(d)));
-        card.setOnLongClickListener(view -> {
-            showCardMenu(d);
-            return true;
-        });
+        attachSwipe(card, d);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.setMargins(dp(2), dp(5), dp(2), dp(5));
         card.setLayoutParams(lp);
         return card;
+    }
+
+    /** Tap = open, long press = menu, drag sideways = move to trash. */
+    private void attachSwipe(final View card, final Doc d) {
+        final int slop = ViewConfiguration.get(this).getScaledTouchSlop();
+        final int lpTimeout = ViewConfiguration.getLongPressTimeout();
+        final android.os.Handler h = new android.os.Handler();
+        final float[] st = new float[2];
+        final boolean[] drag = {false};
+        final boolean[] longDone = {false};
+        final Runnable lp = () -> {
+            if (!drag[0]) {
+                longDone[0] = true;
+                showCardMenu(d);
+            }
+        };
+        card.setOnTouchListener((v, ev) -> {
+            int act = ev.getActionMasked();
+            if (act == MotionEvent.ACTION_DOWN) {
+                st[0] = ev.getRawX();
+                st[1] = ev.getRawY();
+                drag[0] = false;
+                longDone[0] = false;
+                h.postDelayed(lp, lpTimeout);
+                return true;
+            }
+            if (act == MotionEvent.ACTION_MOVE) {
+                float dx = ev.getRawX() - st[0];
+                float dy = ev.getRawY() - st[1];
+                if (!drag[0] && Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy)) {
+                    drag[0] = true;
+                    h.removeCallbacks(lp);
+                    if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(true);
+                } else if (!drag[0] && Math.abs(dy) > slop) {
+                    h.removeCallbacks(lp);
+                }
+                if (drag[0]) {
+                    v.setTranslationX(dx);
+                    v.setAlpha(Math.max(0.25f, 1f - Math.abs(dx) / Math.max(1, v.getWidth())));
+                }
+                return true;
+            }
+            if (act == MotionEvent.ACTION_UP) {
+                h.removeCallbacks(lp);
+                float dx = ev.getRawX() - st[0];
+                float dy = ev.getRawY() - st[1];
+                if (drag[0]) {
+                    if (Math.abs(dx) > v.getWidth() * 0.4f) {
+                        v.animate().translationX(dx > 0 ? v.getWidth() : -v.getWidth()).alpha(0f)
+                                .setDuration(150).withEndAction(() -> doRemove(d)).start();
+                    } else {
+                        v.animate().translationX(0).alpha(1f).setDuration(150).start();
+                    }
+                } else if (!longDone[0] && Math.abs(dx) <= slop && Math.abs(dy) <= slop) {
+                    showEditor(docs.indexOf(d));
+                }
+                return true;
+            }
+            if (act == MotionEvent.ACTION_CANCEL) {
+                h.removeCallbacks(lp);
+                v.animate().translationX(0).alpha(1f).setDuration(150).start();
+                return true;
+            }
+            return true;
+        });
     }
 
     private void showCardMenu(final Doc d) {
@@ -1007,6 +1121,8 @@ public class MainActivity extends Activity {
 
     private void onMenuAction(int id) {
         if (id == R.id.file_list) showHome();
+        else if (id == R.id.file_trash) showTrash();
+        else if (id == R.id.file_backup) showBackup();
         else if (id == R.id.file_new) newTab();
         else if (id == R.id.file_open) doOpen();
         else if (id == R.id.file_recent) showRecent();
@@ -1092,6 +1208,9 @@ public class MainActivity extends Activity {
         badge.setColor(cAccent);
         badgeView.setBackground(badge);
         titleView.setTextColor(cText);
+        titleEdit.setTextColor(cText);
+        titleEdit.setHintTextColor(cSub);
+        modDot.setTextColor(cAccent);
         btnHome.setTextColor(cAccent);
 
         int[] barTexts = {R.id.m_file, R.id.m_edit, R.id.m_format, R.id.m_view, R.id.m_help,
@@ -1160,10 +1279,26 @@ public class MainActivity extends Activity {
         styleToggle(tgWrap, fWrap);
     }
 
+    private Typeface makeTypeface(String family, int style) {
+        if (family.startsWith("asset:")) {
+            Typeface base = fontCache.get(family);
+            if (base == null) {
+                try {
+                    base = Typeface.createFromAsset(getAssets(), "fonts/" + family.substring(6));
+                } catch (Exception e) {
+                    base = Typeface.DEFAULT;
+                }
+                fontCache.put(family, base);
+            }
+            return Typeface.create(base, style);
+        }
+        return Typeface.create(family, style);
+    }
+
     private void applyFont() {
         int fi = Math.max(0, Math.min(fontFamily, FAMILIES.length - 1));
         int si = Math.max(0, Math.min(fontStyle, STYLES.length - 1));
-        editor.setTypeface(Typeface.create(FAMILIES[fi], STYLES[si]));
+        editor.setTypeface(makeTypeface(FAMILIES[fi], STYLES[si]));
         editor.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSize * zoom / 100f);
     }
 
@@ -1266,7 +1401,11 @@ public class MainActivity extends Activity {
         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("text/plain");
-        i.putExtra(Intent.EXTRA_TITLE, d.name != null ? d.name : getString(R.string.untitled) + ".txt");
+        String suggested = d.name != null ? d.name
+                : (d.title != null && !d.title.trim().isEmpty()
+                ? d.title.trim().replaceAll("[\\\\/:*?\"<>|]", "_") + ".txt"
+                : getString(R.string.untitled) + ".txt");
+        i.putExtra(Intent.EXTRA_TITLE, suggested);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
                 | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
@@ -1287,6 +1426,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_BACKUP_SAVE) {
+            handleBackupSave(resultCode, data);
+            return;
+        }
+        if (requestCode == REQ_RESTORE) {
+            handleRestore(resultCode, data);
+            return;
+        }
         if (requestCode == REQ_OPEN) {
             if (resultCode != RESULT_OK || data == null) return;
             if (data.getClipData() != null) {
@@ -1523,49 +1670,54 @@ public class MainActivity extends Activity {
     private void saveSession() {
         try {
             stashCurrent();
-            StringBuilder sb = new StringBuilder();
-            sb.append(docs.size()).append('\t').append(cur).append('\n');
-            for (int i = 0; i < docs.size(); i++) {
-                Doc d = docs.get(i);
-                try (OutputStream o = openFileOutput("tab_" + i + ".txt", MODE_PRIVATE)) {
-                    o.write(d.text.getBytes(StandardCharsets.UTF_8));
-                }
-                sb.append(d.uri == null ? "" : d.uri.toString()).append('\t')
-                        .append(d.name == null ? "" : clean(d.name)).append('\t')
-                        .append(d.modified ? 1 : 0).append('\t')
-                        .append(d.eol).append('\t')
-                        .append(d.charset.name()).append('\t')
-                        .append(d.bom ? 1 : 0).append('\t')
-                        .append(d.selStart).append('\t')
-                        .append(d.selEnd).append('\t')
-                        .append(d.color).append('\t')
-                        .append(d.modTime).append('\n');
-            }
-            int old = prefs.getInt("session_count", 0);
-            for (int j = docs.size(); j < old; j++) {
-                deleteFile("tab_" + j + ".txt");
-            }
-            prefs.edit()
-                    .putString("session", sb.toString())
-                    .putInt("session_count", docs.size())
-                    .apply();
+            writeList(docs, "tab", "session", "session_count", cur);
+            writeList(trash, "trash", "trashdata", "trash_count", 0);
         } catch (Exception ignored) {
         }
     }
 
-    private boolean restoreSession() {
-        String s = prefs.getString("session", "");
-        if (s == null || s.isEmpty()) return false;
+    private void writeList(List<Doc> list, String prefix, String keyData, String keyCount, int curIdx)
+            throws IOException {
+        StringBuilder sb = new StringBuilder();
+        sb.append(list.size()).append('\t').append(curIdx).append('\n');
+        for (int i = 0; i < list.size(); i++) {
+            Doc d = list.get(i);
+            try (OutputStream o = openFileOutput(prefix + "_" + i + ".txt", MODE_PRIVATE)) {
+                o.write(d.text.getBytes(StandardCharsets.UTF_8));
+            }
+            sb.append(d.uri == null ? "" : d.uri.toString()).append('\t')
+                    .append(d.name == null ? "" : clean(d.name)).append('\t')
+                    .append(d.modified ? 1 : 0).append('\t')
+                    .append(d.eol).append('\t')
+                    .append(d.charset.name()).append('\t')
+                    .append(d.bom ? 1 : 0).append('\t')
+                    .append(d.selStart).append('\t')
+                    .append(d.selEnd).append('\t')
+                    .append(d.color).append('\t')
+                    .append(d.modTime).append('\t')
+                    .append(clean(d.title == null ? "" : d.title)).append('\t')
+                    .append(d.delTime).append('\n');
+        }
+        int old = prefs.getInt(keyCount, 0);
+        for (int j = list.size(); j < old; j++) {
+            deleteFile(prefix + "_" + j + ".txt");
+        }
+        prefs.edit().putString(keyData, sb.toString()).putInt(keyCount, list.size()).apply();
+    }
+
+    private int readList(List<Doc> list, String prefix, String keyData) {
+        list.clear();
+        String s = prefs.getString(keyData, "");
+        if (s == null || s.isEmpty()) return 0;
         String[] lines = s.split("\n");
         String[] head = lines[0].split("\t");
-        if (head.length < 2) return false;
+        if (head.length < 2) return 0;
         int count = toInt(head[0], 0);
         int c = toInt(head[1], 0);
-        docs.clear();
         for (int i = 0; i < count && i + 1 < lines.length; i++) {
             String[] p = lines[i + 1].split("\t", -1);
             if (p.length < 8) continue;
-            try (InputStream in = openFileInput("tab_" + i + ".txt")) {
+            try (InputStream in = openFileInput(prefix + "_" + i + ".txt")) {
                 Doc d = new Doc();
                 d.text = new String(readAll(in), StandardCharsets.UTF_8);
                 d.uri = p[0].isEmpty() ? null : Uri.parse(p[0]);
@@ -1588,14 +1740,242 @@ public class MainActivity extends Activity {
                         d.modTime = 0;
                     }
                 }
+                if (p.length >= 12) {
+                    d.title = p[10];
+                    try {
+                        d.delTime = Long.parseLong(p[11].trim());
+                    } catch (Exception e) {
+                        d.delTime = 0;
+                    }
+                }
                 if (d.modTime == 0) d.modTime = System.currentTimeMillis();
-                docs.add(d);
+                list.add(d);
             } catch (Exception ignored) {
             }
         }
+        return c;
+    }
+
+    private boolean restoreSession() {
+        int c = readList(docs, "tab", "session");
+        readList(trash, "trash", "trashdata");
         if (docs.isEmpty()) return false;
         cur = Math.max(0, Math.min(c, docs.size() - 1));
         return true;
+    }
+
+    // ------------------------------------------------------------------
+    // Trash
+    // ------------------------------------------------------------------
+    private void showTrash() {
+        if (trash.isEmpty()) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.file_trash)
+                    .setMessage(R.string.trash_empty_msg)
+                    .setPositiveButton(R.string.ok, null)
+                    .show();
+            return;
+        }
+        final List<Doc> items = new ArrayList<>(trash);
+        Collections.reverse(items);
+        java.text.DateFormat df = java.text.DateFormat.getDateTimeInstance(
+                java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, Locale.getDefault());
+        String[] names = new String[items.size()];
+        for (int i = 0; i < names.length; i++) {
+            Doc d = items.get(i);
+            names[i] = displayName(d) + "\n" + df.format(new Date(d.delTime));
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.file_trash)
+                .setItems(names, (dlg, which) -> showTrashItem(items.get(which)))
+                .setNeutralButton(R.string.trash_empty_all, (dlg, w) -> confirmEmptyTrash())
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void showTrashItem(final Doc d) {
+        String[] a = {getString(R.string.trash_restore), getString(R.string.trash_delete)};
+        new AlertDialog.Builder(this)
+                .setTitle(displayName(d))
+                .setItems(a, (dlg, w) -> {
+                    if (w == 0) {
+                        trash.remove(d);
+                        d.delTime = 0;
+                        docs.add(d);
+                        saveSession();
+                        refreshUi();
+                        Toast.makeText(this, getString(R.string.trash_restore) + ": " + displayName(d),
+                                Toast.LENGTH_SHORT).show();
+                    } else {
+                        trash.remove(d);
+                        saveSession();
+                        showTrash();
+                    }
+                })
+                .show();
+    }
+
+    private void confirmEmptyTrash() {
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.trash_confirm_empty)
+                .setPositiveButton(R.string.trash_empty_all, (dlg, w) -> {
+                    trash.clear();
+                    saveSession();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    // ------------------------------------------------------------------
+    // Backup by email / file, and restore
+    // ------------------------------------------------------------------
+    private String buildBackup() throws Exception {
+        stashCurrent();
+        JSONArray arr = new JSONArray();
+        for (Doc d : docs) {
+            JSONObject o = new JSONObject();
+            o.put("title", d.title == null ? "" : d.title);
+            o.put("name", d.name == null ? "" : d.name);
+            o.put("color", d.color);
+            o.put("mod", d.modTime);
+            o.put("eol", d.eol);
+            o.put("text", d.text);
+            arr.put(o);
+        }
+        JSONObject root = new JSONObject();
+        root.put("app", "NotepadBackup");
+        root.put("v", 1);
+        root.put("docs", arr);
+        return root.toString();
+    }
+
+    private String backupName() {
+        return "Notepad-backup-" + new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()) + ".txt";
+    }
+
+    private void showBackup() {
+        String[] items = {getString(R.string.backup_email), getString(R.string.backup_save),
+                getString(R.string.backup_restore)};
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.file_backup)
+                .setItems(items, (dlg, which) -> {
+                    if (which == 0) backupByEmail();
+                    else if (which == 1) backupToFile();
+                    else restoreFromFile();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void backupByEmail() {
+        if (docs.isEmpty()) {
+            Toast.makeText(this, R.string.backup_empty, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            String json = buildBackup();
+            File dir = new File(getCacheDir(), "backup");
+            dir.mkdirs();
+            File[] olds = dir.listFiles();
+            if (olds != null) {
+                for (File f : olds) f.delete();
+            }
+            String name = backupName();
+            try (OutputStream o = new FileOutputStream(new File(dir, name))) {
+                o.write(json.getBytes(StandardCharsets.UTF_8));
+            }
+            Uri u = Uri.parse("content://" + BackupProvider.AUTHORITY + "/" + Uri.encode(name));
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_STREAM, u);
+            i.putExtra(Intent.EXTRA_SUBJECT, name);
+            i.putExtra(Intent.EXTRA_TEXT, getString(R.string.backup_mail_body));
+            i.setClipData(ClipData.newRawUri("", u));
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(i, getString(R.string.backup_email)));
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.error_save, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void backupToFile() {
+        if (docs.isEmpty()) {
+            Toast.makeText(this, R.string.backup_empty, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("text/plain");
+        i.putExtra(Intent.EXTRA_TITLE, backupName());
+        startActivityForResult(i, REQ_BACKUP_SAVE);
+    }
+
+    private void handleBackupSave(int resultCode, Intent data) {
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        try {
+            byte[] body = buildBackup().getBytes(StandardCharsets.UTF_8);
+            try (OutputStream out = getContentResolver().openOutputStream(data.getData(), "wt")) {
+                if (out == null) throw new IOException("no stream");
+                out.write(body);
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.error_save, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void restoreFromFile() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        startActivityForResult(i, REQ_RESTORE);
+    }
+
+    private void handleRestore(int resultCode, Intent data) {
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        try (InputStream in = getContentResolver().openInputStream(data.getData())) {
+            if (in == null) throw new IOException("no stream");
+            String json = new String(readAll(in), StandardCharsets.UTF_8);
+            if (json.length() > 0 && json.charAt(0) == '\uFEFF') json = json.substring(1);
+            JSONObject root = new JSONObject(json);
+            if (!"NotepadBackup".equals(root.optString("app"))) {
+                Toast.makeText(this, R.string.backup_bad, Toast.LENGTH_LONG).show();
+                return;
+            }
+            stashCurrent();
+            JSONArray arr = root.getJSONArray("docs");
+            int added = 0;
+            for (int k = 0; k < arr.length(); k++) {
+                JSONObject o = arr.getJSONObject(k);
+                String text = o.optString("text", "");
+                String title = o.optString("title", "");
+                String name = o.optString("name", "");
+                if (title.isEmpty()) title = name;
+                boolean dup = false;
+                for (Doc e : docs) {
+                    if (e.text.equals(text) && displayName(e).equals(title.isEmpty()
+                            ? getString(R.string.untitled) : title)) {
+                        dup = true;
+                        break;
+                    }
+                }
+                if (dup) continue;
+                Doc d = new Doc();
+                d.text = text;
+                d.title = title;
+                d.color = Math.max(0, Math.min(NOTE_COLORS.length - 1, o.optInt("color", 0)));
+                d.modTime = o.optLong("mod", System.currentTimeMillis());
+                d.eol = Math.max(0, Math.min(2, o.optInt("eol", 0)));
+                d.modified = true;
+                docs.add(d);
+                added++;
+            }
+            saveSession();
+            if (mode == MODE_EDITOR) showHome();
+            else refreshUi();
+            Toast.makeText(this, getString(R.string.restored_count, added), Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.backup_bad, Toast.LENGTH_LONG).show();
+        }
     }
 
     // ------------------------------------------------------------------
@@ -2012,6 +2392,16 @@ public class MainActivity extends Activity {
         bFont.setText(R.string.fmt_font);
         bFont.setOnClickListener(x -> showFont());
         v.addView(bFont);
+
+        Button bTrash = new Button(this);
+        bTrash.setText(R.string.file_trash);
+        bTrash.setOnClickListener(x -> showTrash());
+        v.addView(bTrash);
+
+        Button bBackup = new Button(this);
+        bBackup.setText(R.string.file_backup);
+        bBackup.setOnClickListener(x -> showBackup());
+        v.addView(bBackup);
 
         Button bLang = new Button(this);
         bLang.setText(R.string.help_language);

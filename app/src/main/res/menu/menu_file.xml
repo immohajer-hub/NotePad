@@ -11,5 +11,7 @@
     <item android:id="@+id/file_print" android:title="@string/file_print" />
     <item android:id="@+id/file_share" android:title="@string/file_share" />
     <item android:id="@+id/file_close_tab" android:title="@string/file_close_tab" />
+    <item android:id="@+id/file_trash" android:title="@string/file_trash" />
+    <item android:id="@+id/file_backup" android:title="@string/file_backup" />
     <item android:id="@+id/file_exit" android:title="@string/file_exit" />
 </menu>

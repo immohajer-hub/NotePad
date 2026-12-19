@@ -54,8 +54,8 @@
     <string name="ok">موافق</string>
     <string name="language_title">اللغة</string>
     <string name="system_default">افتراضي النظام</string>
-    <string name="about_text">المفكرة لنظام أندرويد\nالإصدار 1.2\n\nمحرر نصوص بسيط يعمل مثل المفكرة الكلاسيكية في ويندوز.</string>
-    <string name="about_developer">المطوّر: MeMohajer\nالبريد الإلكتروني: immohajer@gmail.com\nتيليجرام: @lajuj</string>
+    <string name="about_text">المفكرة لنظام أندرويد\nالإصدار 1.3\n\nمحرر نصوص بسيط يعمل مثل المفكرة الكلاسيكية في ويندوز.</string>
+    <string name="about_developer">المطوّر: MeMohajer\nالبريد الإلكتروني: immohajer@gmail.com</string>
     <string name="contact_dev">التواصل مع المطوّر</string>
     <string name="file_recent">الملفات الأخيرة…</string>
     <string name="file_encoding">الترميز…</string>
@@ -66,7 +66,7 @@
     <string name="no_recent">لا توجد ملفات حديثة</string>
     <string name="draft_restored">تمت استعادة النص غير المحفوظ</string>
     <string name="file_save_all">حفظ الكل</string>
-    <string name="file_close_tab">إغلاق الملف</string>
+    <string name="file_close_tab">نقل الملف إلى سلة المحذوفات</string>
     <string name="edit_find_prev">بحث عن السابق</string>
     <string name="view_zoom_in">تكبير</string>
     <string name="view_zoom_out">تصغير</string>
@@ -98,7 +98,7 @@
     <string name="sort_color">اللون</string>
     <string name="home_empty">لا توجد ملفات بعد.\nاضغط «جديد» لبدء الكتابة أو «فتح» لإضافة ملف من هاتفك.</string>
     <string name="search_list_hint">البحث في الملفات</string>
-    <string name="list_remove">إزالة من القائمة</string>
+    <string name="list_remove">نقل إلى سلة المحذوفات</string>
     <string name="list_remove_msg">إزالة «%1$s» من القائمة؟ يبقى الملف نفسه على هاتفك.</string>
     <string name="card_not_saved">لم يُحفظ في ملف بعد</string>
     <string name="theme_color">لون المظهر</string>
@@ -115,4 +115,20 @@
     <string name="col_7">داكن</string>
     <string name="col_8">رمادي</string>
     <string name="col_9">أبيض</string>
+    <string name="title_hint">العنوان</string>
+    <string name="file_trash">سلة المحذوفات</string>
+    <string name="trash_empty_msg">سلة المحذوفات فارغة</string>
+    <string name="trash_restore">استعادة</string>
+    <string name="trash_delete">حذف نهائي</string>
+    <string name="trash_empty_all">إفراغ السلة</string>
+    <string name="trash_confirm_empty">حذف كل ما في السلة نهائيًا؟</string>
+    <string name="moved_to_trash">تم النقل إلى سلة المحذوفات</string>
+    <string name="file_backup">نسخ احتياطي واستعادة…</string>
+    <string name="backup_email">إرسال النسخة الاحتياطية بالبريد</string>
+    <string name="backup_save">حفظ النسخة الاحتياطية في ملف</string>
+    <string name="backup_restore">استعادة من ملف نسخة احتياطية</string>
+    <string name="backup_bad">هذا ليس ملف نسخة احتياطية صالحًا</string>
+    <string name="backup_empty">لا يوجد ما يُحفظ</string>
+    <string name="backup_mail_body">نسخة احتياطية من المفكرة. احتفظ بالملف المرفق واستعده لاحقًا من «نسخ احتياطي واستعادة».</string>
+    <string name="restored_count">تمت استعادة %1$d ملف</string>
 </resources>

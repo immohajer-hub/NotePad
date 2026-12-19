@@ -54,8 +54,8 @@
     <string name="ok">تأیید</string>
     <string name="language_title">زبان</string>
     <string name="system_default">پیش‌فرض سیستم</string>
-    <string name="about_text">دفترچه یادداشت برای اندروید\nنسخه ۱٫۲\n\nیک ویرایشگر متن ساده که مانند دفترچه یادداشت (Notepad) ویندوز کار می‌کند.</string>
-    <string name="about_developer">سازنده: MeMohajer\nایمیل: immohajer@gmail.com\nتلگرام: @lajuj</string>
+    <string name="about_text">دفترچه یادداشت برای اندروید\nنسخه ۱٫۳\n\nیک ویرایشگر متن ساده که مانند دفترچه یادداشت (Notepad) ویندوز کار می‌کند.</string>
+    <string name="about_developer">سازنده: MeMohajer\nایمیل: immohajer@gmail.com</string>
     <string name="contact_dev">ارتباط با سازنده</string>
     <string name="file_recent">فایل‌های اخیر…</string>
     <string name="file_encoding">کدگذاری (Encoding)…</string>
@@ -66,7 +66,7 @@
     <string name="no_recent">فایل اخیری وجود ندارد</string>
     <string name="draft_restored">متن ذخیره‌نشده قبلی بازیابی شد</string>
     <string name="file_save_all">ذخیره همه</string>
-    <string name="file_close_tab">بستن فایل</string>
+    <string name="file_close_tab">انتقال فایل به سطل بازیافت</string>
     <string name="edit_find_prev">یافتن قبلی</string>
     <string name="view_zoom_in">بزرگ‌نمایی</string>
     <string name="view_zoom_out">کوچک‌نمایی</string>
@@ -98,7 +98,7 @@
     <string name="sort_color">رنگ</string>
     <string name="home_empty">هنوز فایلی نیست.\nبا «جدید» نوشتن را شروع کنید یا با «باز کردن» فایلی از گوشی اضافه کنید.</string>
     <string name="search_list_hint">جستجو در فایل‌ها</string>
-    <string name="list_remove">حذف از فهرست</string>
+    <string name="list_remove">انتقال به سطل بازیافت</string>
     <string name="list_remove_msg">«%1$s» را از فهرست حذف کنم؟ خود فایل روی گوشی می‌ماند.</string>
     <string name="card_not_saved">هنوز در فایلی ذخیره نشده</string>
     <string name="theme_color">رنگ پوسته</string>
@@ -115,4 +115,20 @@
     <string name="col_7">تیره</string>
     <string name="col_8">خاکستری</string>
     <string name="col_9">سفید</string>
+    <string name="title_hint">عنوان</string>
+    <string name="file_trash">سطل بازیافت</string>
+    <string name="trash_empty_msg">سطل بازیافت خالی است</string>
+    <string name="trash_restore">بازگردانی</string>
+    <string name="trash_delete">حذف همیشگی</string>
+    <string name="trash_empty_all">خالی کردن سطل</string>
+    <string name="trash_confirm_empty">همه موارد سطل بازیافت برای همیشه پاک شوند؟</string>
+    <string name="moved_to_trash">به سطل بازیافت رفت</string>
+    <string name="file_backup">پشتیبان‌گیری و بازیابی…</string>
+    <string name="backup_email">ارسال پشتیبان با ایمیل</string>
+    <string name="backup_save">ذخیره پشتیبان در یک فایل</string>
+    <string name="backup_restore">بازیابی از فایل پشتیبان</string>
+    <string name="backup_bad">این فایل پشتیبان معتبر نیست</string>
+    <string name="backup_empty">چیزی برای پشتیبان‌گیری نیست</string>
+    <string name="backup_mail_body">پشتیبان دفترچه یادداشت. فایل پیوست را نگه دارید و بعداً از «پشتیبان‌گیری و بازیابی» آن را بازیابی کنید.</string>
+    <string name="restored_count">%1$d فایل بازیابی شد</string>
 </resources>

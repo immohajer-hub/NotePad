@@ -54,8 +54,8 @@
     <string name="ok">ОК</string>
     <string name="language_title">Язык</string>
     <string name="system_default">Как в системе</string>
-    <string name="about_text">Блокнот для Android\nВерсия 1.2\n\nПростой текстовый редактор, работающий как классический Блокнот Windows.</string>
-    <string name="about_developer">Разработчик: MeMohajer\nЭл. почта: immohajer@gmail.com\nTelegram: @lajuj</string>
+    <string name="about_text">Блокнот для Android\nВерсия 1.3\n\nПростой текстовый редактор, работающий как классический Блокнот Windows.</string>
+    <string name="about_developer">Разработчик: MeMohajer\nЭл. почта: immohajer@gmail.com</string>
     <string name="contact_dev">Связаться с разработчиком</string>
     <string name="file_recent">Недавние файлы…</string>
     <string name="file_encoding">Кодировка…</string>
@@ -66,7 +66,7 @@
     <string name="no_recent">Нет недавних файлов</string>
     <string name="draft_restored">Несохранённый текст восстановлен</string>
     <string name="file_save_all">Сохранить все</string>
-    <string name="file_close_tab">Закрыть файл</string>
+    <string name="file_close_tab">Переместить файл в корзину</string>
     <string name="edit_find_prev">Найти ранее</string>
     <string name="view_zoom_in">Увеличить</string>
     <string name="view_zoom_out">Уменьшить</string>
@@ -98,7 +98,7 @@
     <string name="sort_color">Цвет</string>
     <string name="home_empty">Файлов пока нет.\nНажмите «Создать», чтобы начать писать, или «Открыть», чтобы добавить файл с телефона.</string>
     <string name="search_list_hint">Поиск по файлам</string>
-    <string name="list_remove">Убрать из списка</string>
+    <string name="list_remove">В корзину</string>
     <string name="list_remove_msg">Убрать «%1$s» из списка? Сам файл останется на телефоне.</string>
     <string name="card_not_saved">Ещё не сохранено в файл</string>
     <string name="theme_color">Цвет темы</string>
@@ -115,4 +115,20 @@
     <string name="col_7">Тёмный</string>
     <string name="col_8">Серый</string>
     <string name="col_9">Белый</string>
+    <string name="title_hint">Заголовок</string>
+    <string name="file_trash">Корзина</string>
+    <string name="trash_empty_msg">Корзина пуста</string>
+    <string name="trash_restore">Восстановить</string>
+    <string name="trash_delete">Удалить навсегда</string>
+    <string name="trash_empty_all">Очистить корзину</string>
+    <string name="trash_confirm_empty">Удалить всё из корзины навсегда?</string>
+    <string name="moved_to_trash">Перемещено в корзину</string>
+    <string name="file_backup">Резервная копия и восстановление…</string>
+    <string name="backup_email">Отправить копию по почте</string>
+    <string name="backup_save">Сохранить копию в файл</string>
+    <string name="backup_restore">Восстановить из файла копии</string>
+    <string name="backup_bad">Это не файл резервной копии</string>
+    <string name="backup_empty">Нечего сохранять</string>
+    <string name="backup_mail_body">Резервная копия «Блокнота». Сохраните вложение и позже восстановите его через «Резервная копия и восстановление».</string>
+    <string name="restored_count">Восстановлено файлов: %1$d</string>
 </resources>

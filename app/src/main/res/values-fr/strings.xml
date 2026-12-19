@@ -54,8 +54,8 @@
     <string name="ok">OK</string>
     <string name="language_title">Langue</string>
     <string name="system_default">Par défaut du système</string>
-    <string name="about_text">Bloc-notes pour Android\nVersion 1.2\n\nUn éditeur de texte simple qui fonctionne comme le Bloc-notes classique de Windows.</string>
-    <string name="about_developer">Développeur : MeMohajer\nE-mail : immohajer@gmail.com\nTelegram : @lajuj</string>
+    <string name="about_text">Bloc-notes pour Android\nVersion 1.3\n\nUn éditeur de texte simple qui fonctionne comme le Bloc-notes classique de Windows.</string>
+    <string name="about_developer">Développeur : MeMohajer\nE-mail : immohajer@gmail.com</string>
     <string name="contact_dev">Contacter le développeur</string>
     <string name="file_recent">Fichiers récents…</string>
     <string name="file_encoding">Encodage…</string>
@@ -66,7 +66,7 @@
     <string name="no_recent">Aucun fichier récent</string>
     <string name="draft_restored">Le texte non enregistré a été restauré</string>
     <string name="file_save_all">Tout enregistrer</string>
-    <string name="file_close_tab">Fermer le fichier</string>
+    <string name="file_close_tab">Mettre le fichier à la corbeille</string>
     <string name="edit_find_prev">Précédent</string>
     <string name="view_zoom_in">Zoom avant</string>
     <string name="view_zoom_out">Zoom arrière</string>
@@ -98,7 +98,7 @@
     <string name="sort_color">Couleur</string>
     <string name="home_empty">Aucun fichier pour l\'instant.\nAppuyez sur Nouveau pour écrire, ou sur Ouvrir pour ajouter un fichier du téléphone.</string>
     <string name="search_list_hint">Rechercher des fichiers</string>
-    <string name="list_remove">Retirer de la liste</string>
+    <string name="list_remove">Mettre à la corbeille</string>
     <string name="list_remove_msg">Retirer « %1$s » de la liste ? Le fichier lui-même reste sur votre téléphone.</string>
     <string name="card_not_saved">Pas encore enregistré dans un fichier</string>
     <string name="theme_color">Couleur du thème</string>
@@ -115,4 +115,20 @@
     <string name="col_7">Foncé</string>
     <string name="col_8">Gris</string>
     <string name="col_9">Blanc</string>
+    <string name="title_hint">Titre</string>
+    <string name="file_trash">Corbeille</string>
+    <string name="trash_empty_msg">La corbeille est vide</string>
+    <string name="trash_restore">Restaurer</string>
+    <string name="trash_delete">Supprimer définitivement</string>
+    <string name="trash_empty_all">Vider la corbeille</string>
+    <string name="trash_confirm_empty">Supprimer définitivement tout le contenu de la corbeille ?</string>
+    <string name="moved_to_trash">Déplacé dans la corbeille</string>
+    <string name="file_backup">Sauvegarde et restauration…</string>
+    <string name="backup_email">Envoyer la sauvegarde par e-mail</string>
+    <string name="backup_save">Enregistrer la sauvegarde dans un fichier</string>
+    <string name="backup_restore">Restaurer depuis un fichier de sauvegarde</string>
+    <string name="backup_bad">Ce n\'est pas un fichier de sauvegarde valide</string>
+    <string name="backup_empty">Rien à sauvegarder</string>
+    <string name="backup_mail_body">Sauvegarde du Bloc-notes. Conservez la pièce jointe et restaurez-la plus tard via « Sauvegarde et restauration ».</string>
+    <string name="restored_count">%1$d fichier(s) restauré(s)</string>
 </resources>
