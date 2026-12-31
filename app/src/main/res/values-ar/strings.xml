@@ -54,7 +54,7 @@
     <string name="ok">موافق</string>
     <string name="language_title">اللغة</string>
     <string name="system_default">افتراضي النظام</string>
-    <string name="about_text">المفكرة لنظام أندرويد\nالإصدار 1.3\n\nمحرر نصوص بسيط يعمل مثل المفكرة الكلاسيكية في ويندوز.</string>
+    <string name="about_text">المفكرة لنظام أندرويد\nالإصدار 1.4\n\nمحرر نصوص بسيط يعمل مثل المفكرة الكلاسيكية في ويندوز.</string>
     <string name="about_developer">المطوّر: MeMohajer\nالبريد الإلكتروني: immohajer@gmail.com</string>
     <string name="contact_dev">التواصل مع المطوّر</string>
     <string name="file_recent">الملفات الأخيرة…</string>
@@ -131,4 +131,25 @@
     <string name="backup_empty">لا يوجد ما يُحفظ</string>
     <string name="backup_mail_body">نسخة احتياطية من المفكرة. احتفظ بالملف المرفق واستعده لاحقًا من «نسخ احتياطي واستعادة».</string>
     <string name="restored_count">تمت استعادة %1$d ملف</string>
+    <string name="menu_library">الملاحظات والمهام</string>
+    <string name="tasks_title">المهام</string>
+    <string name="tb_notes">ملاحظات</string>
+    <string name="tb_clear_done">مسح المنجز</string>
+    <string name="tasks_empty">لا توجد مهام بعد. اضغط + لإضافة مهامك اليومية.</string>
+    <string name="task_hint">اكتب المهمة…</string>
+    <string name="task_new">مهمة جديدة</string>
+    <string name="task_edit">تعديل المهمة</string>
+    <string name="task_reminder">تذكير</string>
+    <string name="task_reminder_set">ضبط التذكير</string>
+    <string name="task_reminder_none">بدون تذكير</string>
+    <string name="task_reminder_clear">إزالة</string>
+    <string name="task_reminder_past">اختر وقتًا في المستقبل</string>
+    <string name="task_delete_confirm">حذف هذه المهمة؟</string>
+    <string name="task_clear_done_confirm">حذف كل المهام المنجزة؟</string>
+    <string name="task_notif_title">تذكير بمهمة</string>
+    <string name="task_empty_text">اكتب المهمة أولًا</string>
+    <string name="confirm_trash_msg">نقل «%1$s» إلى سلة المحذوفات؟ هل أنت متأكد؟</string>
+    <string name="yes">نعم</string>
+    <string name="no">لا</string>
+    <string name="exit_again">اضغط رجوع مرة أخرى للخروج</string>
 </resources>

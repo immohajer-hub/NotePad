@@ -54,7 +54,7 @@
     <string name="ok">Aceptar</string>
     <string name="language_title">Idioma</string>
     <string name="system_default">Predeterminado del sistema</string>
-    <string name="about_text">Bloc de notas para Android\nVersión 1.3\n\nUn editor de texto sencillo que funciona como el Bloc de notas clásico de Windows.</string>
+    <string name="about_text">Bloc de notas para Android\nVersión 1.4\n\nUn editor de texto sencillo que funciona como el Bloc de notas clásico de Windows.</string>
     <string name="about_developer">Desarrollador: MeMohajer\nCorreo: immohajer@gmail.com</string>
     <string name="contact_dev">Contactar al desarrollador</string>
     <string name="file_recent">Archivos recientes…</string>
@@ -131,4 +131,25 @@
     <string name="backup_empty">Nada que respaldar</string>
     <string name="backup_mail_body">Copia de Bloc de notas. Conserve el archivo adjunto y restáurelo después desde «Copia de seguridad y restauración».</string>
     <string name="restored_count">%1$d archivo(s) restaurado(s)</string>
+    <string name="menu_library">Notas y tareas</string>
+    <string name="tasks_title">Tareas</string>
+    <string name="tb_notes">Notas</string>
+    <string name="tb_clear_done">Borrar hechas</string>
+    <string name="tasks_empty">Aún no hay tareas. Toca + para añadir tus tareas diarias.</string>
+    <string name="task_hint">Escribe la tarea…</string>
+    <string name="task_new">Nueva tarea</string>
+    <string name="task_edit">Editar tarea</string>
+    <string name="task_reminder">Recordatorio</string>
+    <string name="task_reminder_set">Poner recordatorio</string>
+    <string name="task_reminder_none">Sin recordatorio</string>
+    <string name="task_reminder_clear">Quitar</string>
+    <string name="task_reminder_past">Elige una hora futura</string>
+    <string name="task_delete_confirm">¿Eliminar esta tarea?</string>
+    <string name="task_clear_done_confirm">¿Eliminar todas las tareas terminadas?</string>
+    <string name="task_notif_title">Recordatorio de tarea</string>
+    <string name="task_empty_text">Escribe primero la tarea</string>
+    <string name="confirm_trash_msg">¿Mover «%1$s» a la papelera?</string>
+    <string name="yes">Sí</string>
+    <string name="no">No</string>
+    <string name="exit_again">Pulsa atrás otra vez para salir</string>
 </resources>

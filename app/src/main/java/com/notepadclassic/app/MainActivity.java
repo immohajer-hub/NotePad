@@ -11,6 +11,7 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.database.Cursor;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -32,6 +33,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.ScaleGestureDetector;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -143,6 +145,9 @@ public class MainActivity extends Activity {
     // views
     private NotepadEditText editor;
     private View homeView;
+    private View tasksView;
+    private LinearLayout taskContainer;
+    private TextView tasksEmpty;
     private View editorView;
     private View menuScroll;
     private LinearLayout headerCard;
@@ -195,6 +200,7 @@ public class MainActivity extends Activity {
     // screens
     private static final int MODE_HOME = 0;
     private static final int MODE_EDITOR = 1;
+    private static final int MODE_TASKS = 2;
     private int mode = MODE_HOME;
 
     // note colors (index 0 = no color)
@@ -279,6 +285,9 @@ public class MainActivity extends Activity {
         titleEdit = findViewById(R.id.title_edit);
         modDot = findViewById(R.id.mod_dot);
         badgeView = findViewById(R.id.badge);
+        tasksView = findViewById(R.id.tasks_view);
+        taskContainer = findViewById(R.id.task_container);
+        tasksEmpty = findViewById(R.id.tasks_empty);
         btnHome = findViewById(R.id.btn_home);
         btnColor = findViewById(R.id.btn_color);
         accentStrip = findViewById(R.id.accent_strip);
@@ -303,13 +312,18 @@ public class MainActivity extends Activity {
             btnHome.setText("\u203A");
         }
 
+        if (Build.VERSION.SDK_INT >= 26) editor.setJustificationMode(android.text.Layout.JUSTIFICATION_MODE_NONE);
+        if (Build.VERSION.SDK_INT >= 23) {
+            editor.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);
+            editor.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
+        }
         setupListeners();
 
         if (prefs.getBoolean("force", false)) prefs.edit().remove("force").apply();
         restoreSession();
-        boolean reopen = prefs.getBoolean("reopen", false);
-        if (reopen) prefs.edit().remove("reopen").apply();
-        mode = (reopen && !docs.isEmpty()) ? MODE_EDITOR : MODE_HOME;
+        prefs.edit().remove("reopen").apply();
+        loadTasks();
+        mode = MODE_HOME;
 
         applyTheme();
         applyFont();
@@ -487,6 +501,14 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (drawerOpen) {
+            closeDrawer();
+            return;
+        }
+        if (mode == MODE_TASKS) {
+            showHome();
+            return;
+        }
         if (mode == MODE_EDITOR) {
             if (findPanel.getVisibility() == View.VISIBLE) {
                 closeFind();
@@ -682,7 +704,11 @@ public class MainActivity extends Activity {
     }
 
     private void removeFromList(final Doc d) {
-        doRemove(d);
+        new AlertDialog.Builder(this)
+                .setMessage(getString(R.string.confirm_trash_msg, displayName(d)))
+                .setPositiveButton(R.string.yes, (dlg, w) -> doRemove(d))
+                .setNegativeButton(R.string.no, null)
+                .show();
     }
 
     private void doRemove(Doc d) {
@@ -715,17 +741,26 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    private long lastBack = 0;
+
     private void doExit() {
         // every file card (and unsaved text) is kept automatically
-        finish();
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastBack < 2500) {
+            finish();
+        } else {
+            lastBack = now;
+            Toast.makeText(this, R.string.exit_again, Toast.LENGTH_SHORT).show();
+        }
     }
 
     // ---- screens ----
     private void applyMode() {
         boolean ed = mode == MODE_EDITOR;
-        homeView.setVisibility(ed ? View.GONE : View.VISIBLE);
+        homeView.setVisibility(mode == MODE_HOME ? View.VISIBLE : View.GONE);
+        tasksView.setVisibility(mode == MODE_TASKS ? View.VISIBLE : View.GONE);
         editorView.setVisibility(ed ? View.VISIBLE : View.GONE);
-        menuScroll.setVisibility(ed ? View.VISIBLE : View.GONE);
+        menuScroll.setVisibility(View.GONE);
         btnHome.setVisibility(ed ? View.VISIBLE : View.GONE);
         btnColor.setVisibility(ed ? View.VISIBLE : View.GONE);
         badgeView.setVisibility(ed ? View.GONE : View.VISIBLE);
@@ -747,10 +782,11 @@ public class MainActivity extends Activity {
             g.setStroke(dp(2), cAccent);
             btnColor.setBackground(g);
         } else {
-            titleView.setText(R.string.app_name);
+            titleView.setText(mode == MODE_TASKS ? R.string.tasks_title : R.string.app_name);
             modDot.setVisibility(View.GONE);
         }
         if (mode == MODE_HOME) refreshList();
+        if (mode == MODE_TASKS) refreshTasks();
     }
 
     // ---- bottom toolbar ----
@@ -780,6 +816,13 @@ public class MainActivity extends Activity {
     private void buildBottomBar() {
         if (bottomBar == null) return;
         bottomBar.removeAllViews();
+        if (mode == MODE_TASKS) {
+            addBottomButton("+", R.string.task_new, () -> showTaskDialog(null));
+            addBottomButton("\uD83D\uDCDD", R.string.tb_notes, this::showHome);
+            addBottomButton("\uD83E\uDDF9", R.string.tb_clear_done, this::confirmClearDone);
+            addBottomButton("\u2630", R.string.tb_menu, this::openDrawer);
+            return;
+        }
         addBottomButton("+", R.string.tb_new, this::newTab);
         addBottomButton("📂", R.string.tb_open, this::doOpen);
         if (mode == MODE_EDITOR) {
@@ -790,8 +833,9 @@ public class MainActivity extends Activity {
         } else {
             addBottomButton("⇅", R.string.tb_sort, this::showSort);
             addBottomButton("🔍", R.string.tb_search, this::toggleListSearch);
+            addBottomButton("\u2611", R.string.tasks_title, this::showTasks);
         }
-        addBottomButton("☰", R.string.tb_menu, this::showSettings);
+        addBottomButton("☰", R.string.tb_menu, this::openDrawer);
     }
 
     // ---- home page: cards ----
@@ -949,8 +993,8 @@ public class MainActivity extends Activity {
                 float dy = ev.getRawY() - st[1];
                 if (drag[0]) {
                     if (Math.abs(dx) > v.getWidth() * 0.4f) {
-                        v.animate().translationX(dx > 0 ? v.getWidth() : -v.getWidth()).alpha(0f)
-                                .setDuration(150).withEndAction(() -> doRemove(d)).start();
+                        v.animate().translationX(0).alpha(1f).setDuration(150).start();
+                        removeFromList(d);
                     } else {
                         v.animate().translationX(0).alpha(1f).setDuration(150).start();
                     }
@@ -1101,7 +1145,7 @@ public class MainActivity extends Activity {
             if (d.modified) anyModified = true;
         }
         boolean hasFind = findInput.getText().length() > 0;
-        setEnabled(m, R.id.edit_undo, !doc().undo.isEmpty());
+        setEnabled(m, R.id.edit_undo, editing() && !doc().undo.isEmpty());
         setEnabled(m, R.id.edit_cut, hasSel);
         setEnabled(m, R.id.edit_copy, hasSel);
         setEnabled(m, R.id.edit_delete, hasSel);
@@ -1122,6 +1166,8 @@ public class MainActivity extends Activity {
     private void onMenuAction(int id) {
         if (id == R.id.file_list) showHome();
         else if (id == R.id.file_trash) showTrash();
+        else if (id == R.id.file_tasks) showTasks();
+        else if (id == R.id.help_settings) showSettings();
         else if (id == R.id.file_backup) showBackup();
         else if (id == R.id.file_new) newTab();
         else if (id == R.id.file_open) doOpen();
@@ -1780,14 +1826,86 @@ public class MainActivity extends Activity {
         Collections.reverse(items);
         java.text.DateFormat df = java.text.DateFormat.getDateTimeInstance(
                 java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, Locale.getDefault());
-        String[] names = new String[items.size()];
-        for (int i = 0; i < names.length; i++) {
-            Doc d = items.get(i);
-            names[i] = displayName(d) + "\n" + df.format(new Date(d.delTime));
+        ScrollView sv = new ScrollView(this);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(12), dp(8), dp(12), dp(8));
+        sv.addView(col);
+        final AlertDialog[] holder = new AlertDialog[1];
+        for (final Doc d : items) {
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(dp(12), dp(10), dp(12), dp(6));
+            GradientDrawable g = new GradientDrawable();
+            g.setCornerRadius(dp(12));
+            g.setColor(0x14808080);
+            g.setStroke(dp(1), 0x66808080);
+            card.setBackground(g);
+            TextView name = new TextView(this);
+            name.setText(displayName(d));
+            name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            name.setTypeface(Typeface.DEFAULT_BOLD);
+            name.setSingleLine(true);
+            name.setEllipsize(TextUtils.TruncateAt.END);
+            card.addView(name);
+            String pv = d.text.length() > 120 ? d.text.substring(0, 120) : d.text;
+            pv = pv.replace('\n', ' ').trim();
+            if (!pv.isEmpty()) {
+                TextView prev = new TextView(this);
+                prev.setText(pv);
+                prev.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                prev.setMaxLines(2);
+                prev.setEllipsize(TextUtils.TruncateAt.END);
+                prev.setAlpha(0.75f);
+                prev.setPadding(0, dp(3), 0, 0);
+                card.addView(prev);
+            }
+            TextView when = new TextView(this);
+            when.setText(df.format(new Date(d.delTime)));
+            when.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            when.setAlpha(0.6f);
+            when.setPadding(0, dp(4), 0, 0);
+            card.addView(when);
+            LinearLayout btns = new LinearLayout(this);
+            btns.setOrientation(LinearLayout.HORIZONTAL);
+            TextView restore = new TextView(this);
+            restore.setText(R.string.trash_restore);
+            restore.setTextColor(cAccent);
+            restore.setTypeface(Typeface.DEFAULT_BOLD);
+            restore.setPadding(dp(4), dp(10), dp(18), dp(8));
+            restore.setOnClickListener(x -> {
+                trash.remove(d);
+                d.delTime = 0;
+                docs.add(d);
+                saveSession();
+                if (holder[0] != null) holder[0].dismiss();
+                refreshUi();
+                Toast.makeText(this, getString(R.string.trash_restore) + ": " + displayName(d),
+                        Toast.LENGTH_SHORT).show();
+                if (!trash.isEmpty()) showTrash();
+            });
+            TextView del = new TextView(this);
+            del.setText(R.string.trash_delete);
+            del.setTextColor(0xFFD32F2F);
+            del.setTypeface(Typeface.DEFAULT_BOLD);
+            del.setPadding(dp(4), dp(10), dp(4), dp(8));
+            del.setOnClickListener(x -> {
+                trash.remove(d);
+                saveSession();
+                if (holder[0] != null) holder[0].dismiss();
+                if (!trash.isEmpty()) showTrash();
+            });
+            btns.addView(restore);
+            btns.addView(del);
+            card.addView(btns);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, dp(5), 0, dp(5));
+            col.addView(card, lp);
         }
-        new AlertDialog.Builder(this)
+        holder[0] = new AlertDialog.Builder(this)
                 .setTitle(R.string.file_trash)
-                .setItems(names, (dlg, which) -> showTrashItem(items.get(which)))
+                .setView(sv)
                 .setNeutralButton(R.string.trash_empty_all, (dlg, w) -> confirmEmptyTrash())
                 .setNegativeButton(R.string.cancel, null)
                 .show();
@@ -2360,6 +2478,500 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------
     // Settings page
     // ------------------------------------------------------------------
+    // ------------------------------------------------------------------
+    // Side drawer menu (sliding panel with collapsible sections)
+    // ------------------------------------------------------------------
+    private FrameLayout drawerRoot;
+    private View drawerPanel;
+    private boolean drawerOpen = false;
+    private int drawerW = 0;
+
+    private boolean drawerAllowed(int id, boolean ed) {
+        if (id == R.id.file_list) return ed;
+        return ed || !(id == R.id.file_save || id == R.id.file_save_as || id == R.id.file_encoding
+                || id == R.id.file_print || id == R.id.file_share || id == R.id.file_close_tab);
+    }
+
+    private boolean isRtl() {
+        return getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+    }
+
+    private void openDrawer() {
+        if (drawerOpen) return;
+        hideKeyboard(editor);
+        final boolean ed = mode == MODE_EDITOR;
+        final java.util.HashMap<Integer, MenuItem> items = new java.util.HashMap<>();
+        int[] res = {R.menu.menu_file, R.menu.menu_edit, R.menu.menu_format, R.menu.menu_view, R.menu.menu_help};
+        for (int r : res) {
+            PopupMenu pm = new PopupMenu(this, bottomBar);
+            pm.getMenuInflater().inflate(r, pm.getMenu());
+            prepareMenu(pm.getMenu());
+            for (int i = 0; i < pm.getMenu().size(); i++) {
+                MenuItem mi = pm.getMenu().getItem(i);
+                items.put(mi.getItemId(), mi);
+            }
+        }
+        int[][] secIds = {
+                {R.id.file_list, R.id.file_tasks, R.id.file_trash, R.id.file_backup},
+                {R.id.file_new, R.id.file_open, R.id.file_recent, R.id.file_save, R.id.file_save_as,
+                        R.id.file_save_all, R.id.file_encoding, R.id.file_print, R.id.file_share,
+                        R.id.file_close_tab},
+                {R.id.edit_undo, R.id.edit_cut, R.id.edit_copy, R.id.edit_paste, R.id.edit_delete,
+                        R.id.edit_select_all, R.id.edit_find, R.id.edit_find_next, R.id.edit_find_prev,
+                        R.id.edit_replace, R.id.edit_goto, R.id.edit_time_date},
+                {R.id.fmt_word_wrap, R.id.fmt_font, R.id.fmt_color},
+                {R.id.view_zoom_in, R.id.view_zoom_out, R.id.view_zoom_reset, R.id.view_status_bar,
+                        R.id.view_ruled},
+                {R.id.help_settings, R.id.help_language, R.id.help_theme, R.id.help_about}};
+        int[] secTitles = {R.string.menu_library, R.string.menu_file, R.string.menu_edit,
+                R.string.menu_format, R.string.menu_view, R.string.menu_settings};
+        String[] icons = {"\uD83D\uDDC2", "\uD83D\uDCC4", "\u270F", "\uD83D\uDD24", "\uD83D\uDC41", "\u2699"};
+        boolean[] edOnly = {false, false, true, true, true, false};
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(12), dp(16), dp(12), dp(16));
+
+        TextView head = new TextView(this);
+        head.setText(R.string.app_name);
+        head.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        head.setTypeface(Typeface.DEFAULT_BOLD);
+        head.setTextColor(cAccent);
+        head.setPadding(dp(6), 0, dp(6), dp(12));
+        col.addView(head);
+
+        final List<View[]> sections = new ArrayList<>(); // {body, arrow}
+        for (int sIdx = 0; sIdx < secIds.length; sIdx++) {
+            if (edOnly[sIdx] && !ed) continue;
+            final LinearLayout body = new LinearLayout(this);
+            body.setOrientation(LinearLayout.VERTICAL);
+            body.setVisibility(View.GONE);
+            int count = 0;
+            for (int id : secIds[sIdx]) {
+                final MenuItem mi = items.get(id);
+                if (mi == null || !drawerAllowed(id, ed)) continue;
+                final int fid = id;
+                TextView row = new TextView(this);
+                row.setText((mi.isChecked() ? "\u2713  " : "") + mi.getTitle());
+                row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+                row.setTextColor(cText);
+                row.setAlpha(mi.isEnabled() ? 1f : 0.4f);
+                row.setPadding(dp(20), dp(12), dp(14), dp(12));
+                row.setBackground(selectable());
+                row.setOnClickListener(x -> {
+                    if (!mi.isEnabled()) return;
+                    closeDrawer();
+                    onMenuAction(fid);
+                });
+                body.addView(row);
+                count++;
+            }
+            if (count == 0) continue;
+            LinearLayout header = new LinearLayout(this);
+            header.setOrientation(LinearLayout.HORIZONTAL);
+            header.setGravity(Gravity.CENTER_VERTICAL);
+            header.setPadding(dp(14), dp(13), dp(14), dp(13));
+            header.setBackground(roundBg(cCard, 12, cLine));
+            TextView title = new TextView(this);
+            title.setText(icons[sIdx] + "  " + getString(secTitles[sIdx]));
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            title.setTypeface(Typeface.DEFAULT_BOLD);
+            title.setTextColor(cText);
+            header.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            TextView arrow = new TextView(this);
+            arrow.setText("\u25BE");
+            arrow.setTextColor(cAccent);
+            arrow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            header.addView(arrow);
+            final View[] sec = {body, arrow};
+            sections.add(sec);
+            header.setOnClickListener(x -> {
+                boolean open = body.getVisibility() != View.VISIBLE;
+                for (View[] o : sections) {
+                    o[0].setVisibility(View.GONE);
+                    ((TextView) o[1]).setText("\u25BE");
+                }
+                if (open) {
+                    body.setVisibility(View.VISIBLE);
+                    ((TextView) sec[1]).setText("\u25B4");
+                }
+            });
+            LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            hp.setMargins(0, dp(5), 0, 0);
+            col.addView(header, hp);
+            col.addView(body);
+        }
+        if (!sections.isEmpty()) {
+            View[] first = sections.get(0);
+            first[0].setVisibility(View.VISIBLE);
+            ((TextView) first[1]).setText("\u25B4");
+        }
+
+        TextView exit = new TextView(this);
+        exit.setText("\u23FB  " + getString(R.string.file_exit));
+        exit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        exit.setTypeface(Typeface.DEFAULT_BOLD);
+        exit.setTextColor(0xFFD32F2F);
+        exit.setPadding(dp(14), dp(14), dp(14), dp(14));
+        exit.setBackground(selectable());
+        exit.setOnClickListener(x -> {
+            closeDrawer();
+            doExit();
+        });
+        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        ep.setMargins(0, dp(14), 0, 0);
+        col.addView(exit, ep);
+
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(cChrome);
+        sv.setClickable(true);
+        sv.addView(col);
+
+        drawerW = Math.min(dp(320), (int) (getResources().getDisplayMetrics().widthPixels * 0.82f));
+        drawerRoot = new FrameLayout(this);
+        View scrim = new View(this);
+        scrim.setBackgroundColor(0x77000000);
+        scrim.setOnClickListener(x -> closeDrawer());
+        drawerRoot.addView(scrim, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        drawerRoot.addView(sv, new FrameLayout.LayoutParams(drawerW,
+                ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START));
+        drawerPanel = sv;
+        sv.setElevation(dp(8));
+        ViewGroup content = findViewById(android.R.id.content);
+        content.addView(drawerRoot, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        drawerOpen = true;
+        drawerRoot.setAlpha(0f);
+        sv.setTranslationX(isRtl() ? drawerW : -drawerW);
+        sv.animate().translationX(0).setDuration(220).start();
+        drawerRoot.animate().alpha(1f).setDuration(220).start();
+    }
+
+    private void closeDrawer() {
+        if (!drawerOpen) return;
+        drawerOpen = false;
+        final FrameLayout r = drawerRoot;
+        drawerPanel.animate().translationX(isRtl() ? drawerW : -drawerW).setDuration(180).start();
+        r.animate().alpha(0f).setDuration(180).withEndAction(() -> {
+            ViewGroup p = (ViewGroup) r.getParent();
+            if (p != null) p.removeView(r);
+        }).start();
+    }
+
+    private android.graphics.drawable.Drawable selectable() {
+        TypedValue tv = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true);
+        return getResources().getDrawable(tv.resourceId, getTheme());
+    }
+
+    // ------------------------------------------------------------------
+    // Tasks (daily to-do list with colors and phone reminders)
+    // ------------------------------------------------------------------
+    private static class Task {
+        long id;
+        String text = "";
+        int color;
+        boolean done;
+        long remind;
+        long created;
+    }
+
+    private final List<Task> tasks = new ArrayList<>();
+
+    private void loadTasks() {
+        tasks.clear();
+        try {
+            JSONArray a = new JSONArray(prefs.getString("tasks", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                Task t = new Task();
+                t.id = o.getLong("id");
+                t.text = o.optString("text");
+                t.color = o.optInt("color");
+                t.done = o.optBoolean("done");
+                t.remind = o.optLong("remind");
+                t.created = o.optLong("created");
+                tasks.add(t);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void saveTasks() {
+        try {
+            JSONArray a = new JSONArray();
+            for (Task t : tasks) {
+                JSONObject o = new JSONObject();
+                o.put("id", t.id);
+                o.put("text", t.text);
+                o.put("color", t.color);
+                o.put("done", t.done);
+                o.put("remind", t.remind);
+                o.put("created", t.created);
+                a.put(o);
+            }
+            prefs.edit().putString("tasks", a.toString()).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void showTasks() {
+        if (editing()) stashCurrent();
+        mode = MODE_TASKS;
+        closeFind();
+        hideKeyboard(editor);
+        saveSession();
+        applyMode();
+    }
+
+    private String fmtDateTime(long t) {
+        return java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,
+                java.text.DateFormat.SHORT, Locale.getDefault()).format(new Date(t));
+    }
+
+    private void refreshTasks() {
+        if (taskContainer == null) return;
+        taskContainer.removeAllViews();
+        tasksEmpty.setVisibility(tasks.isEmpty() ? View.VISIBLE : View.GONE);
+        tasksEmpty.setTextColor(cSub);
+        List<Task> sorted = new ArrayList<>(tasks);
+        Collections.sort(sorted, (x, y) -> {
+            if (x.done != y.done) return x.done ? 1 : -1;
+            return Long.compare(y.created, x.created);
+        });
+        boolean dark = isDark();
+        for (final Task t : sorted) {
+            int ci = Math.max(0, Math.min(t.color, NOTE_COLORS.length - 1));
+            int noteColor = NOTE_COLORS[ci];
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.HORIZONTAL);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(dp(14));
+            bg.setColor(ci == 0 ? cCard : mix(cCard, noteColor, dark ? 0.22f : 0.38f));
+            bg.setStroke(dp(1), cLine);
+            card.setBackground(bg);
+            card.setClipToOutline(true);
+            card.setElevation(dp(2));
+
+            View strip = new View(this);
+            strip.setBackgroundColor(ci == 0 ? mix(cCard, cAccent, 0.35f) : noteColor);
+            card.addView(strip, new LinearLayout.LayoutParams(dp(8), LinearLayout.LayoutParams.MATCH_PARENT));
+
+            CheckBox cb = new CheckBox(this);
+            cb.setChecked(t.done);
+            cb.setButtonTintList(android.content.res.ColorStateList.valueOf(cAccent));
+            cb.setPadding(dp(6), dp(6), dp(6), dp(6));
+            cb.setOnClickListener(x -> toggleTask(t));
+            card.addView(cb);
+
+            LinearLayout body = new LinearLayout(this);
+            body.setOrientation(LinearLayout.VERTICAL);
+            body.setPadding(dp(6), dp(12), dp(14), dp(12));
+            TextView tv = new TextView(this);
+            tv.setText(t.text);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            tv.setTextColor(t.done ? cSub : cText);
+            if (t.done) tv.setPaintFlags(tv.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
+            body.addView(tv);
+            if (t.remind > 0) {
+                TextView rm = new TextView(this);
+                rm.setText("\u23F0 " + fmtDateTime(t.remind));
+                rm.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                boolean overdue = !t.done && t.remind < System.currentTimeMillis();
+                rm.setTextColor(overdue ? 0xFFD32F2F : cSub);
+                rm.setPadding(0, dp(4), 0, 0);
+                body.addView(rm);
+            }
+            card.addView(body, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            card.setAlpha(t.done ? 0.65f : 1f);
+            card.setOnClickListener(x -> showTaskDialog(t));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(dp(2), dp(5), dp(2), dp(5));
+            taskContainer.addView(card, lp);
+        }
+    }
+
+    private void toggleTask(Task t) {
+        t.done = !t.done;
+        if (t.done) {
+            TaskReceiver.cancel(this, t.id);
+        } else if (t.remind > System.currentTimeMillis()) {
+            TaskReceiver.schedule(this, t.id, t.text, t.remind);
+        }
+        saveTasks();
+        refreshTasks();
+    }
+
+    private void ensureNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7);
+        }
+    }
+
+    private void showTaskDialog(final Task existing) {
+        final Task t = existing != null ? existing : new Task();
+        final int[] color = {existing != null ? existing.color : (tasks.size() % 9) + 1};
+        final long[] remind = {t.remind};
+        LinearLayout col = column();
+
+        final EditText in = new EditText(this);
+        in.setHint(R.string.task_hint);
+        in.setText(t.text);
+        in.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        in.setMinLines(2);
+        in.setGravity(Gravity.TOP | Gravity.START);
+        col.addView(in);
+
+        col.addView(label(R.string.color_title));
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        final LinearLayout row = new LinearLayout(this);
+        hs.addView(row);
+        col.addView(hs);
+        final Runnable[] paint = new Runnable[1];
+        paint[0] = () -> {
+            row.removeAllViews();
+            for (int i = 0; i < NOTE_COLORS.length; i++) {
+                final int ci = i;
+                View dot = new View(this);
+                GradientDrawable g = new GradientDrawable();
+                g.setShape(GradientDrawable.OVAL);
+                g.setColor(NOTE_COLORS[i]);
+                g.setStroke(color[0] == i ? dp(3) : dp(1), color[0] == i ? 0xFF000000 : 0x66808080);
+                dot.setBackground(g);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(34), dp(34));
+                lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+                dot.setOnClickListener(x -> {
+                    color[0] = ci;
+                    paint[0].run();
+                });
+                row.addView(dot, lp);
+            }
+        };
+        paint[0].run();
+
+        col.addView(label(R.string.task_reminder));
+        final TextView rem = new TextView(this);
+        rem.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        final Runnable upd = () -> rem.setText(remind[0] > 0
+                ? "\u23F0 " + fmtDateTime(remind[0]) : getString(R.string.task_reminder_none));
+        upd.run();
+        col.addView(rem);
+        LinearLayout rr = new LinearLayout(this);
+        rr.setOrientation(LinearLayout.HORIZONTAL);
+        Button bSet = new Button(this);
+        bSet.setText(R.string.task_reminder_set);
+        bSet.setOnClickListener(x -> pickReminder(remind, upd));
+        Button bClr = new Button(this);
+        bClr.setText(R.string.task_reminder_clear);
+        bClr.setOnClickListener(x -> {
+            remind[0] = 0;
+            upd.run();
+        });
+        rr.addView(bSet);
+        rr.addView(bClr);
+        col.addView(rr);
+
+        ScrollView sv = new ScrollView(this);
+        sv.addView(col);
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+                .setTitle(existing == null ? R.string.task_new : R.string.task_edit)
+                .setView(sv)
+                .setPositiveButton(R.string.ok, (dlg, w) -> {
+                    String txt = in.getText().toString().trim();
+                    if (txt.isEmpty()) {
+                        Toast.makeText(this, R.string.task_empty_text, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    t.text = txt;
+                    t.color = color[0];
+                    t.remind = remind[0];
+                    if (existing == null) {
+                        t.id = System.currentTimeMillis();
+                        t.created = t.id;
+                        tasks.add(t);
+                    }
+                    if (t.remind > 0 && !t.done) {
+                        ensureNotificationPermission();
+                        TaskReceiver.schedule(this, t.id, t.text, t.remind);
+                    } else {
+                        TaskReceiver.cancel(this, t.id);
+                    }
+                    saveTasks();
+                    refreshTasks();
+                })
+                .setNegativeButton(R.string.cancel, null);
+        if (existing != null) b.setNeutralButton(R.string.trash_delete, (dlg, w) -> confirmDeleteTask(t));
+        AlertDialog dlg = b.create();
+        dlg.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        dlg.show();
+        in.requestFocus();
+    }
+
+    private void pickReminder(final long[] remind, final Runnable upd) {
+        final java.util.Calendar c = java.util.Calendar.getInstance();
+        if (remind[0] > 0) c.setTimeInMillis(remind[0]);
+        else c.add(java.util.Calendar.HOUR_OF_DAY, 1);
+        new android.app.DatePickerDialog(this, (picker, y, mo, d) -> {
+            new android.app.TimePickerDialog(this, (tp, h, mi) -> {
+                java.util.Calendar r = java.util.Calendar.getInstance();
+                r.set(y, mo, d, h, mi, 0);
+                r.set(java.util.Calendar.MILLISECOND, 0);
+                if (r.getTimeInMillis() <= System.currentTimeMillis()) {
+                    Toast.makeText(this, R.string.task_reminder_past, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                remind[0] = r.getTimeInMillis();
+                upd.run();
+            }, c.get(java.util.Calendar.HOUR_OF_DAY), c.get(java.util.Calendar.MINUTE),
+                    android.text.format.DateFormat.is24HourFormat(this)).show();
+        }, c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH),
+                c.get(java.util.Calendar.DAY_OF_MONTH)).show();
+    }
+
+    private void confirmDeleteTask(final Task t) {
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.task_delete_confirm)
+                .setPositiveButton(R.string.yes, (dlg, w) -> {
+                    TaskReceiver.cancel(this, t.id);
+                    tasks.remove(t);
+                    saveTasks();
+                    refreshTasks();
+                })
+                .setNegativeButton(R.string.no, null)
+                .show();
+    }
+
+    private void confirmClearDone() {
+        boolean any = false;
+        for (Task t : tasks) if (t.done) any = true;
+        if (!any) return;
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.task_clear_done_confirm)
+                .setPositiveButton(R.string.yes, (dlg, w) -> {
+                    List<Task> keep = new ArrayList<>();
+                    for (Task t : tasks) {
+                        if (t.done) TaskReceiver.cancel(this, t.id);
+                        else keep.add(t);
+                    }
+                    tasks.clear();
+                    tasks.addAll(keep);
+                    saveTasks();
+                    refreshTasks();
+                })
+                .setNegativeButton(R.string.no, null)
+                .show();
+    }
+
+
     private void showSettings() {
         LinearLayout v = column();
         ScrollView sv = new ScrollView(this);
@@ -2443,7 +3055,6 @@ public class MainActivity extends Activity {
                     prefs.edit()
                             .putString("lang", LANG_CODES[which])
                             .putBoolean("force", true)
-                            .putBoolean("reopen", wasEditing)
                             .apply();
                     recreate();
                 })

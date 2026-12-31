@@ -54,7 +54,7 @@
     <string name="ok">تأیید</string>
     <string name="language_title">زبان</string>
     <string name="system_default">پیش‌فرض سیستم</string>
-    <string name="about_text">دفترچه یادداشت برای اندروید\nنسخه ۱٫۳\n\nیک ویرایشگر متن ساده که مانند دفترچه یادداشت (Notepad) ویندوز کار می‌کند.</string>
+    <string name="about_text">دفترچه یادداشت برای اندروید\nنسخه ۱٫۴\n\nیک ویرایشگر متن ساده که مانند دفترچه یادداشت (Notepad) ویندوز کار می‌کند.</string>
     <string name="about_developer">سازنده: MeMohajer\nایمیل: immohajer@gmail.com</string>
     <string name="contact_dev">ارتباط با سازنده</string>
     <string name="file_recent">فایل‌های اخیر…</string>
@@ -131,4 +131,25 @@
     <string name="backup_empty">چیزی برای پشتیبان‌گیری نیست</string>
     <string name="backup_mail_body">پشتیبان دفترچه یادداشت. فایل پیوست را نگه دارید و بعداً از «پشتیبان‌گیری و بازیابی» آن را بازیابی کنید.</string>
     <string name="restored_count">%1$d فایل بازیابی شد</string>
+    <string name="menu_library">یادداشت‌ها و کارها</string>
+    <string name="tasks_title">کارها</string>
+    <string name="tb_notes">یادداشت‌ها</string>
+    <string name="tb_clear_done">پاک‌کردن انجام‌شده</string>
+    <string name="tasks_empty">هنوز کاری ننوشته‌اید. با دکمه + کارهای روزانه‌تان را بنویسید.</string>
+    <string name="task_hint">کار را بنویسید…</string>
+    <string name="task_new">کار جدید</string>
+    <string name="task_edit">ویرایش کار</string>
+    <string name="task_reminder">یادآوری</string>
+    <string name="task_reminder_set">تنظیم یادآوری</string>
+    <string name="task_reminder_none">بدون یادآوری</string>
+    <string name="task_reminder_clear">حذف یادآوری</string>
+    <string name="task_reminder_past">زمانی در آینده انتخاب کنید</string>
+    <string name="task_delete_confirm">این کار پاک شود؟</string>
+    <string name="task_clear_done_confirm">همه کارهای انجام‌شده پاک شوند؟</string>
+    <string name="task_notif_title">یادآوری کار</string>
+    <string name="task_empty_text">ابتدا متن کار را بنویسید</string>
+    <string name="confirm_trash_msg">«%1$s» به سطل بازیافت منتقل شود؟ آیا مطمئن هستید؟</string>
+    <string name="yes">بله</string>
+    <string name="no">خیر</string>
+    <string name="exit_again">برای خروج، یک بار دیگر دکمه خروج/برگشت را بزنید</string>
 </resources>
